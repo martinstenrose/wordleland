@@ -3522,7 +3522,12 @@ a.roster-row:hover { background: var(--glass-hover); }
 .danger-box.column { flex-direction: column; align-items: stretch; }
 .editor-actions { margin-top: 0; padding-top: 4px; gap: 8px; }
 .editor-actions .btn { height: 44px; padding: 0 22px; border-radius: 22px; }
-.invite-form select { height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text); font: inherit; font-size: 14px; }
+/* The result form's day and score sit side by side like the invitation's
+   address and language, and its checkboxes are rows, not field names. */
+.result-form .field-row select { flex: 1; min-width: 0; width: auto; }
+.result-form .check { margin-top: 0; }
+@media (max-width: 860px) { .result-form .field-row select { flex: none; width: 100%; } }
+.invite-form select, .result-form select, .result-form input[type="date"] { height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text); font: inherit; font-size: 14px; }
 .btn.secondary.danger { color: var(--color-danger); }
 .editor-placeholder {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

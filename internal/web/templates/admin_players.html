@@ -204,6 +204,34 @@
         {{end}}
       </div>
 
+      {{/* A result typed in for the player: the day, the score, hard mode.
+           Its own form, so saving the player never files a score. When the
+           day already has one the form comes back saying so, with a box to
+           tick before it is replaced. */}}
+      <div class="editor-section" id="add-result">
+        <span class="field-label">{{$.T.T "admin.result.title"}}</span>
+        <form method="post" action="/admin/players/{{.Slug}}/results#add-result" class="form settings-form result-form">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          {{with .Result.Error}}<p class="note error" role="alert">{{.}}</p>{{end}}
+          <span class="field-row">
+            <input type="date" name="date" value="{{.Result.Date}}" max="{{.Result.Today}}" required aria-label="{{$.T.T "admin.result.date"}}">
+            <select name="score" required aria-label="{{$.T.T "admin.result.score"}}">
+              <option value="">{{$.T.T "admin.result.score"}}</option>
+              {{$score := .Result.Score}}
+              {{range .Result.Scores}}<option value="{{.}}"{{if eq . $score}} selected{{end}}>{{if eq . "X"}}{{$.T.T "admin.result.failed"}}{{else}}{{.}}{{end}}</option>{{end}}
+            </select>
+          </span>
+          <label class="check"><input type="checkbox" name="hard_mode" value="1"{{if .Result.HardMode}} checked{{end}}>{{$.T.T "player.hardMode"}}</label>
+          {{if .Result.ReplacePuzzle}}
+            <label class="check"><input type="checkbox" name="replace" value="{{.Result.ReplacePuzzle}}" required>{{$.T.T "admin.result.replace"}}</label>
+          {{end}}
+          <div class="actions with-hint">
+            <button class="btn small" type="submit">{{symbol "event_available" 17}}<span>{{$.T.T "admin.result.add"}}</span></button>
+            <span class="field-hint">{{$.T.T "admin.result.hint"}}</span>
+          </div>
+        </form>
+      </div>
+
       <div class="actions editor-actions">
         <button class="btn" type="submit" form="player-form">{{$.T.T "admin.save"}}</button>
         <a class="btn secondary" href="/admin/players">{{$.T.T "admin.cancel"}}</a>
