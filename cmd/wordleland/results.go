@@ -1,12 +1,11 @@
 package main
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 
+	"github.com/martinstenrose/wordleland/internal/ingest"
 	"github.com/martinstenrose/wordleland/internal/store"
-	"github.com/martinstenrose/wordleland/internal/wordle"
 )
 
 func runResults(e *env, args []string) error {
@@ -47,28 +46,19 @@ func resultsSet(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	date, err := wordle.DateForPuzzle(*puzzle)
-	if err != nil {
-		return err
-	}
-
-	result := store.Result{
-		PuzzleNo: *puzzle,
-		Date:     date,
-		PlayerID: target.ID,
-		Solved:   !*failed,
-		HardMode: *hardMode,
-	}
+	sub := ingest.Submission{PuzzleNo: *puzzle, Solved: !*failed, HardMode: *hardMode}
 	if !*failed {
-		result.Guesses = guesses
+		sub.Guesses = guesses
 	}
 
-	// entered_by is the acting admin, which locks the row against later
-	// automated overwrites — the whole point of correcting by hand.
-	outcome, err := e.writeResult(actor, target.ID, result)
+	// Entered as the acting admin, which locks the row against later
+	// automated overwrites — the whole point of correcting by hand. The
+	// command is "record or correct", so it replaces what is there.
+	outcome, err := ingest.Enter(e.ctx, e.db, actor, target, sub, true)
 	if err != nil {
 		return err
 	}
+	result := store.Result{Guesses: sub.Guesses, Solved: sub.Solved, HardMode: sub.HardMode}
 
 	fmt.Fprintf(e.out, "%s %s for puzzle %d: %s.\n",
 		pastTense(outcome), target.Slug, *puzzle, describeResult(result))
@@ -129,26 +119,4 @@ func resultsUnset(e *env, args []string) error {
 	// Stated because it is the one way a hand-entered value stops winning.
 	fmt.Fprintln(e.out, "Note: the Signal bridge can now write a result for that puzzle again.")
 	return nil
-}
-
-// writeResult stores a hand-entered result and logs it in one transaction.
-func (e *env) writeResult(actor store.Actor, playerID int64, r store.Result) (store.Outcome, error) {
-	var outcome store.Outcome
-	err := store.InTx(e.ctx, e.db, func(tx *sql.Tx) error {
-		var (
-			previous *store.Result
-			err      error
-		)
-		userID := actor.UserID
-		outcome, previous, err = store.UpsertResult(e.ctx, tx, r, userID, nil)
-		if err != nil {
-			return err
-		}
-		action := store.ActionResultCreated
-		if outcome == store.OutcomeUpdated {
-			action = store.ActionResultUpdated
-		}
-		return store.LogResultActivity(e.ctx, tx, actor, action, playerID, r, previous)
-	})
-	return outcome, err
 }
