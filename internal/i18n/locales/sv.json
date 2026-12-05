@@ -1257,5 +1257,18 @@
   "today.benchedWhy.other": "Inte rankad än: %d pussel spelade.",
   "today.benchedGames.one": "1 pussel",
   "today.benchedGames.other": "%d pussel",
-  "today.rankedFrom": "Tavlan rankar från %d."
+  "today.rankedFrom": "Tavlan rankar från %d.",
+  "admin.result.title": "Lägg till ett resultat",
+  "admin.result.date": "Speldag",
+  "admin.result.score": "Gissningar",
+  "admin.result.failed": "X — inte löst",
+  "admin.result.replace": "Ersätt det",
+  "admin.result.add": "Lägg till resultat",
+  "admin.result.hint": "Ett resultat som läggs in här går före det Signal skickar för den dagen.",
+  "admin.result.error.date": "Det är inte en dag med ett pussel.",
+  "admin.result.error.future": "Den dagen har inte kommit än.",
+  "admin.result.error.score": "Välj ett resultat från 1 till 6, eller X.",
+  "admin.result.error.exists": "%s har redan %s den %s. Kryssa i rutan för att ersätta det.",
+  "admin.notice.resultAdded": "Lade till %s för %s den %s.",
+  "admin.notice.resultReplaced": "Ersatt med %s för %s den %s."
 }
