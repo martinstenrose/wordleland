@@ -284,6 +284,19 @@ connection state.
 overwrite a row only where `entered_by IS NULL`. Deleting a result gives up
 that protection for the pair, so a later token write will be accepted.
 
+**An admin's form asks before replacing a result; the command does not.**
+Both file through `ingest.Enter`, and both stamp the row with the admin.
+`results set` names a puzzle number typed on purpose and has always been
+"record or correct". The form on a player's editor takes a day from a
+calendar, which is easier to get wrong by one, and what it would overwrite
+may be a result that arrived with its grid — a grid a hand entry does not
+carry and a changed score discards. So a day that already has a result is
+refused first, saying what is there, and replaced only by a second submit
+that ticks a box naming that puzzle; picking another day afterwards is a
+new question. The form takes a day rather than a puzzle number because that
+is what an admin filling in a missed week knows, and refuses a day that has
+not come.
+
 **A suggestion on the pending screen requires an exact name match.** A fuzzy
 guess would attribute one player's scores to another, which is worse than
 offering nothing.
@@ -1649,8 +1662,9 @@ that clips and "30 September 2025" overruns it at 390px.
 
 - **Self-report in the browser** — a player filing their own result, by form or
   by pasting share text. `players.user_id` and the shared parser exist for it;
-  no route does it. Manual entry is the CLI's job. This is the largest thing
-  the original spec promised that v1 does not do.
+  no route does it. Manual entry is an admin's, from a player's editor or
+  the CLI. This is the largest thing the original spec promised that v1 does
+  not do.
 
   When it is built, the linked login is what grants it: an account linked to a
   player may add and edit that player's results and nobody else's. There was a
@@ -1662,12 +1676,14 @@ that clips and "30 September 2025" overruns it at 390px.
 - **Undo on the pending-results screen.** Undoing a discard is impossible once
   the rows are deleted, and undoing an assignment means un-replaying scores
   already on the board.
-- **Admin UI for tokens and result corrections.** The share slug has had its
-  rotation on the admin Settings screen for a while, and since the fifth pass
-  a player's editor resets, unlinks, attaches and switches off their login.
-  Creating a user outright is still the CLI's, which remains the fallback and
-  the bootstrap path regardless — it is the only thing that works before a
-  user exists.
+- **Admin UI for tokens and for deleting a result.** The share slug has had
+  its rotation on the admin Settings screen for a while, since the fifth pass
+  a player's editor resets, unlinks, attaches and switches off their login,
+  and it now adds a result too (below). Deleting one is still `results
+  unset`: it is the one correction that gives up the hand-entered row's
+  protection, and nobody has needed it from a browser. Creating a user
+  outright is still the CLI's, which remains the fallback and the bootstrap
+  path regardless — it is the only thing that works before a user exists.
 - **Filtering the activity log by player.** It filters by kind, and a row
   opens to what was recorded.
 - **Groups**, letting one player appear in several. Nothing in the schema

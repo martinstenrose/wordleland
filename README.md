@@ -652,6 +652,8 @@ docker compose exec app /wordleland identity reassign \
   --source signal --external-id <uuid> --player other-player --move-results --dry-run
 
 # Corrections. A hand-entered value wins over anything the Signal bridge sends.
+# Adding a result is also on Admin → Players, under the player; deleting one
+# is only here.
 docker compose exec app /wordleland results set --player martin --puzzle 1893 --guesses 4 --hard-mode
 docker compose exec app /wordleland results unset --player martin --puzzle 1893
 
@@ -850,8 +852,8 @@ signal could not decrypt a message; ... sender=<uuid> type=ProtocolNoSessionExce
 3. Remove the bot from the group and add it back. A membership change makes
    every member's phone hand out fresh sender keys.
 
-Nothing redelivers what could not be decrypted. Enter the missed days with
-`wordleland results set`.
+Nothing redelivers what could not be decrypted. Enter the missed days on
+Admin → Players, under the player, or with `wordleland results set`.
 
 ## Development
 

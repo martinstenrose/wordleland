@@ -74,6 +74,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /admin/players/{slug}", s.requireAdmin(s.handleAdminPlayers))
 	mux.HandleFunc("POST /admin/players", s.requireAdmin(s.handleAdminPlayerCreate))
 	mux.HandleFunc("POST /admin/players/{slug}", s.requireAdmin(s.handleAdminPlayerSubmit))
+	mux.HandleFunc("POST /admin/players/{slug}/results", s.requireAdmin(s.handleAdminResultAdd))
 	mux.HandleFunc("POST /admin/players/{slug}/invite", s.requireAdmin(s.handleAdminInvite))
 	mux.HandleFunc("POST /admin/players/{slug}/invite/cancel", s.requireAdmin(s.handleAdminCancelInvite))
 	mux.HandleFunc("POST /admin/players/{slug}/sender/unlink", s.requireAdmin(s.handleAdminUnlinkSender))

@@ -75,6 +75,8 @@ type adminPlayersPage struct {
 	Error  string
 	// Moved is how many waiting results a new player took onto the board.
 	Moved string
+	// FiledScore and FiledDay are the result a notice about one names.
+	FiledScore, FiledDay string
 
 	// InviteLocale is the language pre-selected on the invitation form.
 	// English rather than the admin's own: the message is for somebody
@@ -123,6 +125,11 @@ func (p adminPlayersPage) NoticeText() string {
 		return p.T.T("admin.notice.loginDisabled", name)
 	case "loginAttached":
 		return p.T.T("admin.notice.loginAttached", email, name)
+	case "resultAdded", "resultReplaced":
+		if p.FiledScore == "" {
+			return ""
+		}
+		return p.T.T("admin.notice."+p.Notice, p.FiledScore, name, p.FiledDay)
 	}
 	return ""
 }
@@ -165,6 +172,9 @@ type adminPlayerPanel struct {
 	LinkedSub string
 	// ConfirmDisable is the second step of switching the login off.
 	ConfirmDisable bool
+
+	// Result is the form that adds a result by hand.
+	Result adminResultForm
 }
 
 // adminPlayerForm is the editable surface, mirroring `player update` and
@@ -201,6 +211,9 @@ func (s *Server) handleAdminPlayers(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Notice = r.URL.Query().Get("notice")
 	page.Moved = r.URL.Query().Get("moved")
+	if page.Selected != nil && strings.HasPrefix(page.Notice, "result") {
+		page.FiledScore, page.FiledDay = s.filedResult(r, page.T, page.Selected.Player)
+	}
 	if chosen == "" && r.URL.Query().Get("new") != "" {
 		if page.New, err = s.newPlayerFor(r, page.T, newPlayerForm{}, nil); err != nil {
 			s.logger.Error("list pending senders", "error", err)
@@ -344,6 +357,7 @@ func (s *Server) adminPanel(r *http.Request, slug string, games map[int64]int, f
 		// are about to change.
 		SlugBase: "…/players/",
 		Form:     formFor(player),
+		Result:   newResultForm(time.Now()),
 	}
 	panel.ConfirmDisable = r.URL.Query().Get("confirm") == "disable"
 

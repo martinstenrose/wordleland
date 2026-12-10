@@ -1257,5 +1257,18 @@
   "today.benchedWhy.other": "Not ranked yet: %d puzzles played.",
   "today.benchedGames.one": "1 puzzle",
   "today.benchedGames.other": "%d puzzles",
-  "today.rankedFrom": "The board ranks from %d."
+  "today.rankedFrom": "The board ranks from %d.",
+  "admin.result.title": "Add a result",
+  "admin.result.date": "Day played",
+  "admin.result.score": "Guesses",
+  "admin.result.failed": "X — not solved",
+  "admin.result.replace": "Replace it",
+  "admin.result.add": "Add result",
+  "admin.result.hint": "A result entered here wins over anything Signal sends for that day.",
+  "admin.result.error.date": "That is not a day with a puzzle.",
+  "admin.result.error.future": "That day has not come yet.",
+  "admin.result.error.score": "Pick a score from 1 to 6, or X.",
+  "admin.result.error.exists": "%s already has %s for %s. Tick the box to replace it.",
+  "admin.notice.resultAdded": "Added %s for %s on %s.",
+  "admin.notice.resultReplaced": "Replaced with %s for %s on %s."
 }
