@@ -223,7 +223,7 @@ func winnerLine(t i18n.Translator, m stats.Month) (string, bool) {
 		return "🏆 " + names + ": " + t.T("announce.line.tie", avg), true
 	case m.Margin != nil:
 		return "🏆 " + t.T("announce.line.margin", names, monthLabel(t, m),
-			avg, t.Decimal(*m.Margin, 2), m.Days), true
+			avg, t.Gap(*m.Margin, 2), m.Days), true
 	default:
 		return "🏆 " + t.T("announce.line.alone", names, avg, m.Days), true
 	}

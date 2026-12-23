@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/martinstenrose/wordleland/internal/stats"
 	"github.com/martinstenrose/wordleland/internal/store"
 	"github.com/martinstenrose/wordleland/internal/wordle"
 )
@@ -210,5 +211,20 @@ func TestCatchupSaysOneDay(t *testing.T) {
 	got := answer(translator(t, "sv"), Request{Kind: KindCatchup, Player: "Bo"}, nil, []store.Player{alma, bo}, results, now)
 	if !strings.Contains(got, "med 1 dag kvar") {
 		t.Errorf("got %q", got)
+	}
+}
+
+// Somebody behind by under half a point is behind, and asking how to close
+// the gap: "0 points behind" tells them there is none.
+func TestPointsBehindIsNeverZeroForAChaser(t *testing.T) {
+	t.Parallel()
+
+	lead, close, level := 97.0/28, 52.0/15, 97.0/28
+	r := race{leader: lead}
+	if got := r.pointsBehind(stats.MonthPlayer{Average: &close}); got != 1 {
+		t.Errorf("a chaser %.4f behind is %d points behind, want 1", close-lead, got)
+	}
+	if got := r.pointsBehind(stats.MonthPlayer{Average: &level}); got != 0 {
+		t.Errorf("a player level with the leader is %d points behind, want 0", got)
 	}
 }
