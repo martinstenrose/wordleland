@@ -84,6 +84,11 @@ type health struct {
 	// until something gets through again.
 	dropped int
 
+	// reconnected holds one token from the moment a connection comes up
+	// until whoever verifies the configuration takes it. One is enough: it
+	// says "ask again", not how many times.
+	reconnected chan struct{}
+
 	now func() time.Time
 }
 
@@ -120,7 +125,7 @@ func (h *health) deliveryDropped() {
 }
 
 func newHealth(now func() time.Time) *health {
-	return &health{since: now(), now: now}
+	return &health{since: now(), now: now, reconnected: make(chan struct{}, 1)}
 }
 
 func (h *health) connected() {
@@ -128,6 +133,10 @@ func (h *health) connected() {
 	defer h.mu.Unlock()
 	h.connectedNow = true
 	h.since = h.now()
+	select {
+	case h.reconnected <- struct{}{}:
+	default:
+	}
 }
 
 func (h *health) disconnected() {
