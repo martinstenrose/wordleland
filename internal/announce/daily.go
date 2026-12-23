@@ -762,9 +762,13 @@ func monthLine(t i18n.Translator, months []stats.Month, date time.Time,
 		// The margin reads as "points" — hundredths of an average guess —
 		// rather than as its own decimal average, since a second decimal
 		// figure next to the leader's average read as two competing stats.
+		next := joinNames(t, playerNames(runnersUp(m)))
 		points := int(math.Round(*m.Margin * 100))
-		return "📊 " + t.T("announce.daily.month.margin", label, leaders, avg,
-			points, joinNames(t, playerNames(runnersUp(m))))
+		if points == 0 {
+			// A gap under half a point is a gap, and not "0 points clear".
+			return "📊 " + t.T("announce.daily.month.margin.just", label, leaders, avg, next)
+		}
+		return "📊 " + t.T("announce.daily.month.margin", label, leaders, avg, points, next)
 	default:
 		return "📊 " + t.T("announce.daily.month.alone", label, leaders, avg)
 	}

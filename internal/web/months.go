@@ -273,10 +273,10 @@ func (s *Server) handleMonths(w http.ResponseWriter, r *http.Request, prefix, bo
 			page.Sub = ch.T.T("months.hero.daysLeft.other", left)
 		}
 		if second != nil && m.Margin != nil {
-			page.Sub += " " + ch.T.T("months.hero.behind", second.Name, ch.T.Decimal(*m.Margin, 2))
+			page.Sub += " " + ch.T.T("months.hero.behind", second.Name, ch.T.Gap(*m.Margin, 2))
 		}
 	} else if second != nil && m.Margin != nil {
-		page.Sub = ch.T.T("months.hero.ahead", ch.T.Decimal(*m.Margin, 2), second.Name)
+		page.Sub = ch.T.T("months.hero.ahead", ch.T.Gap(*m.Margin, 2), second.Name)
 	}
 	page.Group = formatScore(ch.T, m.GroupAverage)
 	var prev *stats.Month

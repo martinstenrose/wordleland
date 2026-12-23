@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/martinstenrose/wordleland/internal/i18n"
 	"github.com/martinstenrose/wordleland/internal/ingest"
+	"github.com/martinstenrose/wordleland/internal/stats"
 	"github.com/martinstenrose/wordleland/internal/store"
 	"github.com/martinstenrose/wordleland/internal/wordle"
 )
@@ -844,5 +846,34 @@ func TestATiedBestNamesHardModeFirst(t *testing.T) {
 	}
 	if got := c.only(t); !strings.Contains(got, "🥇 Bob and Alice both took it in 3.") {
 		t.Errorf("message = %q, want the hard-mode 3 named first", got)
+	}
+}
+
+// Two averages under half a point apart are ranked apart, so one leads —
+// but not "0 points clear", which says there is no gap in the sentence that
+// names who is ahead.
+func TestALeadTooSmallToCountIsNotZeroPoints(t *testing.T) {
+	t.Parallel()
+
+	lead, second := 97.0/28, 52.0/15
+	margin := second - lead
+	alice := stats.MonthPlayer{Player: store.Player{Name: "Alice"}, Average: &lead}
+	bob := stats.MonthPlayer{Player: store.Player{Name: "Bob"}, Average: &second}
+	m := stats.Month{
+		Year: 2026, Month: time.September,
+		Ranked:  []stats.MonthPlayer{alice, bob},
+		Winners: []stats.MonthPlayer{alice},
+		Margin:  &margin,
+	}
+	tr := i18n.NewTranslator(loadCatalogues(t), "en")
+
+	got := monthLine(tr, []stats.Month{m}, time.Date(2026, time.September, 20, 0, 0, 0, 0, time.Local), false)
+	want := "📊 September: Alice leads on 3.46 on average, just ahead of Bob."
+	if got != want {
+		t.Errorf("month line =\n%q\nwant\n%q", got, want)
+	}
+
+	if got, _ := winnerLine(tr, m); !strings.Contains(got, "by <0.01 of a guess") {
+		t.Errorf("winner line = %q, want the margin as under a hundredth", got)
 	}
 }

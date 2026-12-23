@@ -134,6 +134,10 @@ func (t translator) Decimal(value float64, places int) string {
 	return i18n.Decimal(t.locale, value, places)
 }
 
+func (t translator) Gap(value float64, places int) string {
+	return i18n.Gap(t.locale, value, places)
+}
+
 // translatorFor picks a locale: an explicit ?lang= wins, then the cookie it
 // sets, then the browser's Accept-Language, then English.
 func (s *Server) translatorFor(w http.ResponseWriter, r *http.Request) translator {

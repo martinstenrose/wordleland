@@ -3,6 +3,7 @@ package i18n
 import (
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -47,6 +48,21 @@ func Identifier(value int) string {
 func Decimal(locale string, value float64, places int) string {
 	raw := strconv.FormatFloat(value, 'f', places, 64)
 	return localizeNumber(locale, raw)
+}
+
+// Gap formats a difference between two figures that are not equal, to the
+// precision those figures are shown with.
+//
+// Two averages a few thousandths apart are ranked apart and both print the
+// same, and the gap between them rounded the same way prints as "0.00" — a
+// lead of nothing, beside a table that says there is one. Such a gap is
+// given as under the smallest figure that can be shown: "<0.01".
+func Gap(locale string, value float64, places int) string {
+	smallest := math.Pow(10, -float64(places))
+	if value > 0 && value < smallest/2 {
+		return "<" + Decimal(locale, smallest, places)
+	}
+	return Decimal(locale, value, places)
 }
 
 // Sprintf applies locale-aware formatting to numeric arguments while

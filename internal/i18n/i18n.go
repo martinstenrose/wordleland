@@ -167,3 +167,7 @@ func (t Translator) Integer(value int) string {
 func (t Translator) Decimal(value float64, places int) string {
 	return Decimal(t.Locale, value, places)
 }
+
+func (t Translator) Gap(value float64, places int) string {
+	return Gap(t.Locale, value, places)
+}

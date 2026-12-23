@@ -24,3 +24,25 @@ func TestSwedishNumbersUseCommaAndSpace(t *testing.T) {
 		})
 	}
 }
+
+// A gap that is not nothing never prints as nothing.
+func TestGapIsNeverZeroForADifference(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		locale string
+		value  float64
+		want   string
+	}{
+		{"en", 0.0024, "<0.01"},
+		{"sv", 0.0024, "<0,01"},
+		{"en", 0.005, "0.01"},
+		{"en", 0.25, "0.25"},
+		// Nothing is still nothing: a caller with no gap to show has
+		// asked for a zero.
+		{"en", 0, "0.00"},
+	} {
+		if got := Gap(tt.locale, tt.value, 2); got != tt.want {
+			t.Errorf("Gap(%s, %v) = %q, want %q", tt.locale, tt.value, got, tt.want)
+		}
+	}
+}
