@@ -99,11 +99,14 @@ func (s *websocketSource) Run(ctx context.Context, out chan<- Message) error {
 			attempt = 1
 		}
 
-		// A dropped connection is a data-loss window, not just a blip:
-		// signal-cli-rest-api registers a receive channel per websocket and
-		// removes it on disconnect, so messages arriving while we are away
-		// are dropped rather than queued. Logged at info every time for
-		// that reason.
+		// A dropped connection is a data-loss window wherever signal-cli
+		// keeps fetching without us: signal-cli-rest-api registers a
+		// receive channel per websocket and removes it on disconnect, so
+		// what it fetches meanwhile goes to nobody. compose.yml has it
+		// fetch only while a websocket is attached, which leaves messages
+		// with Signal instead — but that is the deployment's setting, and
+		// nothing here can tell whether it is on. Logged at info every
+		// time for that reason.
 		s.logger.Info("signal connection lost, reconnecting",
 			"attempt", attempt, "in", delay.Round(time.Millisecond), "error", err)
 

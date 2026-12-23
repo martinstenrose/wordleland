@@ -9,9 +9,10 @@ import (
 // Thresholds for reporting unhealthy.
 //
 // Both exist because a wedged bridge is silent data loss rather than a
-// visible failure: signal-cli-rest-api drops messages that arrive while no
-// websocket is attached, and reconnect backoff caps at a minute and then
-// retries for ever. The container stays up and looks fine throughout.
+// visible failure: unless it is told to fetch only while a websocket is
+// attached, signal-cli-rest-api drops messages that arrive while none is,
+// and reconnect backoff caps at a minute and then retries for ever. The
+// container stays up and looks fine throughout.
 const (
 	// maxDisconnected distinguishes an ordinary blip — a container restart
 	// upstream, a network hiccup — from a connection that is not coming
