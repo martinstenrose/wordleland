@@ -655,6 +655,11 @@ docker compose exec app /wordleland identity reassign \
 docker compose exec app /wordleland results set --player martin --puzzle 1893 --guesses 4 --hard-mode
 docker compose exec app /wordleland results unset --player martin --puzzle 1893
 
+# Whether results are arriving and what the Signal bridge is doing: what
+# Admin → Diagnostics shows, from a shell. Exits non-zero when no server
+# answers or the bridge has stopped.
+docker compose exec app /wordleland diagnostics
+
 # The audit log the admin pages show, from a shell instead of a browser.
 docker compose exec app /wordleland activity list
 docker compose exec app /wordleland activity list --kind users --limit 20
@@ -820,6 +825,12 @@ believe you deployed. A published image reports its release or the rolling
 `testing` tag, with the commit beside it; a locally built one reports `dev`,
 since the build context excludes `.git` and has nothing to read a commit
 from. `wordleland version` prints the same string without opening a browser.
+
+`wordleland diagnostics` prints the same page for a shell. What it says of
+the bridge it asks of the running server, over a Unix socket the server
+keeps beside the database (`wordleland.sock`, readable only by the user the
+app runs as) — so it works from `docker compose exec`, and says so when no
+server is running rather than describing a bridge that is not there.
 
 ### A player's results stop arriving
 

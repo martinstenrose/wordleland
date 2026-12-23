@@ -23,8 +23,15 @@ type cli struct {
 
 func newCLI(t *testing.T) *cli {
 	t.Helper()
+	return newCLIIn(t, t.TempDir())
+}
 
-	dbPath := filepath.Join(t.TempDir(), "test.db")
+// newCLIIn is newCLI with the database in a directory of the caller's
+// choosing.
+func newCLIIn(t *testing.T, dir string) *cli {
+	t.Helper()
+
+	dbPath := filepath.Join(dir, "test.db")
 	db, err := store.Open(context.Background(), dbPath)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
