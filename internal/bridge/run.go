@@ -43,6 +43,9 @@ type Bridge struct {
 	filer    *filer
 	verifier *verifier
 	logger   *slog.Logger
+
+	// sleep is swapped in tests so the quick retries cost no real time.
+	sleep func(context.Context, time.Duration)
 }
 
 // New builds a bridge. It does not connect: that happens in Run.
@@ -83,6 +86,7 @@ func New(cfg config.Bridge, client *Client, deliver Deliverer, announce Announce
 		filer:    f,
 		verifier: newVerifier(cfg.SignalAPIURL, cfg.SignalAccount, cfg.SignalGroupID),
 		logger:   logger,
+		sleep:    sleepContext,
 	}, nil
 }
 
@@ -151,8 +155,8 @@ func (b *Bridge) Run(ctx context.Context) error {
 	return err
 }
 
-// verify asks signal-cli whether this configuration can work, retrying
-// while it is still starting.
+// verify asks signal-cli whether this configuration can work: at once, then
+// hourly, and again whenever the connection to it comes back.
 //
 // The result is reported, never fatal. A wrong account or group is not
 // fixed by restarting, so failing the liveness probe would only cost the
@@ -160,12 +164,25 @@ func (b *Bridge) Run(ctx context.Context) error {
 // green. What it must not do is stay quiet: silence is exactly what this
 // failure already looks like.
 func (b *Bridge) verify(ctx context.Context) {
+	for ctx.Err() == nil {
+		b.verifyNow(ctx)
+		b.reverify(ctx)
+	}
+}
+
+// verifyNow asks until signal-cli answers, or the quick retries run out.
+func (b *Bridge) verifyNow(ctx context.Context) {
 	delay := minVerifyDelay
 	for attempt := 1; ; attempt++ {
 		result, err := b.verifier.check(ctx)
 		if err == nil {
-			b.report(result, Verification{})
-			b.reverify(ctx)
+			// Whatever connection came up while this was asking has its
+			// answer now, and would only have it asked again.
+			select {
+			case <-b.health.reconnected:
+			default:
+			}
+			b.report(result, b.health.snapshot().Verification)
 			return
 		}
 		if ctx.Err() != nil {
@@ -177,16 +194,16 @@ func (b *Bridge) verify(ctx context.Context) {
 			// us; exhausting them means something slower is wrong, and
 			// abandoning the check there would leave the configuration
 			// unverified for the life of the process. The hourly ticker
-			// costs nothing and will get an answer eventually.
+			// costs nothing, and signal-cli coming back asks at once.
 			b.logger.Warn("could not verify the signal configuration yet; "+
-				"signal-cli did not answer, and will be asked again hourly",
+				"signal-cli did not answer, and will be asked again hourly "+
+				"and when the connection to it comes back",
 				"attempts", attempt, "error", err)
-			b.reverify(ctx)
 			return
 		}
 		b.logger.Debug("signal not ready to verify against yet, retrying",
 			"attempt", attempt, "in", delay, "error", err)
-		sleepContext(ctx, delay)
+		b.sleep(ctx, delay)
 		if delay < maxVerifyDelay {
 			delay *= 2
 		}
@@ -227,6 +244,12 @@ func (b *Bridge) report(result Verification, previous Verification) {
 // Nothing here has to be edited for a working bridge to stop working: being
 // removed from the group produces the same connected, healthy silence a
 // wrong group id does, and the startup check has long since passed.
+//
+// It returns when the connection to signal-cli comes back, for the caller
+// to ask straight away. A signal-cli that was down past the quick retries
+// otherwise left the configuration unconfirmed for up to an hour after it
+// was up and delivering, and a restarted one may not be the one that was
+// asked before.
 func (b *Bridge) reverify(ctx context.Context) {
 	ticker := time.NewTicker(reverifyInterval)
 	defer ticker.Stop()
@@ -234,6 +257,8 @@ func (b *Bridge) reverify(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case <-b.health.reconnected:
 			return
 		case <-ticker.C:
 			result, err := b.verifier.check(ctx)

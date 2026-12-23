@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -277,5 +278,64 @@ func TestVerifyReadsBothShapesOfTheAccountList(t *testing.T) {
 				t.Errorf("verification = %+v, want it confirmed", got)
 			}
 		})
+	}
+}
+
+// signal-cli down for longer than the quick retries used to leave the
+// configuration unconfirmed until the next hourly check, however long it
+// had been back. The connection coming up is the moment to ask.
+func TestVerifyAsksAgainWhenTheConnectionComesBack(t *testing.T) {
+	t.Parallel()
+
+	var up atomic.Bool
+	var asked atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/accounts", func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		if !up.Load() {
+			http.Error(w, "starting", http.StatusServiceUnavailable)
+			return
+		}
+		w.Write([]byte(`["+46700000000"]`))
+	})
+	mux.HandleFunc("/v1/groups/", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(oneGroup))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	b := &Bridge{
+		health:   newHealth(time.Now),
+		verifier: newVerifier(srv.URL, "+46700000000", "c2FtcGxlLWdyb3VwLWlk"),
+		logger:   slog.New(&countingLogger{}),
+		sleep:    func(context.Context, time.Duration) {},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go b.verify(ctx)
+
+	eventually(t, "the quick retries to run out", func() bool {
+		return asked.Load() >= maxVerifyAttempts
+	})
+	if b.health.snapshot().Verification.Done {
+		t.Fatal("verified against a signal-cli that never answered")
+	}
+
+	up.Store(true)
+	b.health.connected()
+
+	eventually(t, "the configuration to be confirmed", func() bool {
+		return b.health.snapshot().Verification.OK()
+	})
+}
+
+func eventually(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
