@@ -150,7 +150,10 @@ reported rather than fatal, since a misconfiguration is not fixed by
 restarting. It also repeats hourly, because nothing here has to be edited
 for a working bridge to stop working — being removed from the group
 produces the same connected, healthy silence a wrong group id does, long
-after the startup check has passed. It speaks only when the verdict
+after the startup check has passed — and whenever the connection to
+signal-cli comes back, because one that was down past the retries was
+otherwise shown as unconfirmed for up to an hour after it was delivering
+again. It speaks only when the verdict
 changes: an hourly line saying everything is still fine teaches a reader to
 skip these, and an hourly line saying it is still broken buries the one
 that said it first.
