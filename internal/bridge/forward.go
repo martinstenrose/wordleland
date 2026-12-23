@@ -199,6 +199,17 @@ const maxQuestionsInHand = 3
 // was not picked up.
 const maxQuestionWait = 2 * time.Minute
 
+// maxQuestionAge is how old a question may be when it arrives and still be
+// answered.
+//
+// Where signal-cli fetches only while the app is attached, what was posted
+// during an outage is delivered when the app is back — which is the point
+// for a result, and wrong for a question: an answer hours later lands in a
+// conversation that is no longer about it, with figures from now under a
+// quote from then. Wider than maxQuestionWait because this compares
+// Signal's clock with ours, and a slow delivery is not an outage.
+const maxQuestionAge = 10 * time.Minute
+
 // ask answers a question beside the worker rather than on it. The model
 // takes seconds and a result posted meanwhile must not wait for it: scores
 // are what the bridge is for, and chat is what it also does. Answers still
@@ -206,6 +217,11 @@ const maxQuestionWait = 2 * time.Minute
 // question that finds the line full is dropped with a log line rather than
 // answered a minute late.
 func (f *filer) ask(ctx context.Context, m Message) {
+	if age := f.now().Sub(m.PostedAt); !m.PostedAt.IsZero() && age > maxQuestionAge {
+		f.logger.Info("dropping a question; it was asked too long before it arrived",
+			"age", age.Round(time.Second))
+		return
+	}
 	// A reply quoting one of the bot's posts carries the post: the words
 	// this process actually sent, looked up by the message id, never the
 	// text the replying client says was there. A post from before the

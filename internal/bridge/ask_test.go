@@ -142,3 +142,32 @@ func TestAPanickingAnswerIsContained(t *testing.T) {
 		t.Errorf("typing was not stopped after each answer: %s", seq)
 	}
 }
+
+// A question held by Signal through an outage arrives when the app is back.
+// It is not answered then: the conversation it belonged to is over.
+func TestAQuestionAskedLongBeforeItArrivedIsDropped(t *testing.T) {
+	f, cap := testFiler(t)
+	now := time.Date(2026, time.September, 27, 20, 0, 0, 0, time.UTC)
+	f.now = func() time.Time { return now }
+	var answered atomic.Int32
+	f.respond = func(context.Context, Message) error {
+		answered.Add(1)
+		return nil
+	}
+
+	late := question("who leads?")
+	late.PostedAt = now.Add(-6 * time.Hour)
+	f.handle(context.Background(), late)
+
+	fresh := question("who leads?")
+	fresh.PostedAt = now.Add(-5 * time.Second)
+	f.handle(context.Background(), fresh)
+	f.wait()
+
+	if got := answered.Load(); got != 1 {
+		t.Errorf("answered %d questions, want only the fresh one", got)
+	}
+	if !strings.Contains(cap.log(), "asked too long before it arrived") {
+		t.Errorf("the dropped question was not logged:\n%s", cap.log())
+	}
+}
