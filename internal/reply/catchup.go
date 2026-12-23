@@ -261,8 +261,16 @@ func (r race) need(p stats.MonthPlayer) (float64, int) {
 
 // pointsBehind is the gap to the leader in hundredths of a guess, the unit
 // every recap uses. Negative for the leader themselves.
+//
+// Never 0 for anybody else: a gap under half a point is still a gap, and
+// "0 points behind" says there is none to somebody asking how to close it.
+// The smallest gap there is a word for is one point.
 func (r race) pointsBehind(p stats.MonthPlayer) int {
-	return int(math.Round((*p.Average - r.leader) * 100))
+	points := int(math.Round((*p.Average - r.leader) * 100))
+	if points == 0 && *p.Average > r.leader {
+		return 1
+	}
+	return points
 }
 
 func rankedPlayer(m stats.Month, id int64) (stats.MonthPlayer, bool) {

@@ -488,7 +488,7 @@ func leader(t i18n.Translator, req Request, asker *store.Player, players []store
 		case len(m.Winners) > 1:
 			return "🏆 " + leaders + ": " + t.T("announce.line.tie", avg)
 		case m.Margin != nil:
-			return "🏆 " + t.T("announce.line.margin", leaders, span, avg, t.Decimal(*m.Margin, 2), m.Days)
+			return "🏆 " + t.T("announce.line.margin", leaders, span, avg, t.Gap(*m.Margin, 2), m.Days)
 		default:
 			return "🏆 " + t.T("announce.line.alone", leaders, avg, m.Days)
 		}
@@ -498,9 +498,13 @@ func leader(t i18n.Translator, req Request, asker *store.Player, players []store
 	case len(m.Winners) > 1:
 		line = "📊 " + t.T("announce.daily.month.tie", label, leaders, avg)
 	case m.Margin != nil:
-		points := int(math.Round(*m.Margin * 100))
-		line = "📊 " + t.T("announce.daily.month.margin", label, leaders, avg,
-			points, joinNames(t, names(runnersUp(m))))
+		next := joinNames(t, names(runnersUp(m)))
+		if points := int(math.Round(*m.Margin * 100)); points > 0 {
+			line = "📊 " + t.T("announce.daily.month.margin", label, leaders, avg, points, next)
+		} else {
+			// A gap under half a point is a gap, and not "0 points clear".
+			line = "📊 " + t.T("announce.daily.month.margin.just", label, leaders, avg, next)
+		}
 	default:
 		line = "📊 " + t.T("announce.daily.month.alone", label, leaders, avg)
 	}

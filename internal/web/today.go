@@ -512,7 +512,7 @@ func (s *Server) todayStanding(t translator, players []store.Player, results []s
 	case len(m.Winners) > 1:
 		st.Line = t.T("today.standing.level", joinNames(t, m.Winners), formatScore(t, lead.Average))
 	case m.Margin != nil:
-		st.Line = t.T("today.standing.leads", lead.Name, t.Decimal(*m.Margin, 2))
+		st.Line = t.T("today.standing.leads", lead.Name, t.Gap(*m.Margin, 2))
 	default:
 		st.Line = t.T("today.standing.alone", lead.Name)
 	}
