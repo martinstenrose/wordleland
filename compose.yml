@@ -49,6 +49,14 @@ services:
       # The bot only reads a Wordle group; noticing a key change is worth
       # less to it than every member staying readable.
       JSON_RPC_TRUST_NEW_IDENTITIES: always
+      # Fetch from Signal only while app is attached. The default fetches as
+      # soon as signal-cli starts and hands each message to whoever is
+      # listening at that moment; signal-cli is up seconds before app has
+      # reconnected, so everything posted while it was down arrives in that
+      # gap and is gone. With this, what nobody is attached to hear stays
+      # with Signal until somebody is. Needs signal-cli-rest-api 0.102; an
+      # older one ignores it and keeps the default.
+      JSON_RPC_RECEIVE_MODE: manual
     volumes:
       - signal-cli-config:/home/.local/share/signal-cli
 

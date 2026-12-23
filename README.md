@@ -853,6 +853,32 @@ signal could not decrypt a message; ... sender=<uuid> type=ProtocolNoSessionExce
 Nothing redelivers what could not be decrypted. Enter the missed days with
 `wordleland results set`.
 
+### Results posted while something was restarting are missing
+
+Signal hands a message to a linked device once. Whether a message posted
+while this stack was down survives depends on who was listening when
+signal-cli fetched it.
+
+`compose.yml` sets `JSON_RPC_RECEIVE_MODE: manual`, so signal-cli fetches
+only while the app is attached to it: with signal-cli down, the app down, or
+the app still reconnecting, messages wait on Signal's servers and arrive when
+the app is back. A result for a puzzle more than a day old is still ignored
+when it does, as a back-dated post is at any other time, and the log says so.
+A question asked of the bot more than ten minutes before it arrives is not
+answered: the conversation has moved on.
+
+Without that setting — it needs signal-cli-rest-api 0.102, and an older
+image ignores it — signal-cli fetches the moment it starts. The app
+reconnects a few seconds later, so the whole backlog from an outage goes to
+nobody. The two lines to compare are signal-cli's `Successfully connected to
+signal-cli in daemon mode` and the app's `connected to signal`; whatever was
+posted before the second one is the part to enter with `wordleland results
+set`.
+
+What remains is a message in hand when the app itself stops: signal-cli has
+already told Signal it was delivered. That is a moment rather than an outage,
+and the app drains what it holds before it exits.
+
 ## Development
 
 ```sh
