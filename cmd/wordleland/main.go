@@ -61,6 +61,7 @@ Global flags come before the noun; a verb's own flags come after it:
 Commands:
   serve         run the server, and the Signal bridge when configured
   version       print the running build
+  diagnostics   whether results are arriving, and what the Signal bridge is doing
   backfill      import history from the spreadsheet
   placing-test  ask a model fixed questions and score how it places them
 
@@ -179,6 +180,8 @@ func run(args []string, out io.Writer) error {
 		return runAsk(e, verbArgs)
 	case "demo":
 		return runDemo(e, verbArgs)
+	case "diagnostics":
+		return runDiagnostics(e, verbArgs)
 	case "help", "-h", "--help":
 		global.Usage()
 		return nil

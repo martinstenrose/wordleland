@@ -342,6 +342,12 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
+		serveStatus(ctx, statusSocketPath(cfg.DBPath), supervisor, logger)
+	}()
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
 		runJanitor(ctx, db, srv.Limiter(), cfg.PendingRetention, logger)
 	}()
 	logger.Info("housekeeping janitor started", "interval", janitorInterval)
