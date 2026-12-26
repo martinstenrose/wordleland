@@ -442,3 +442,40 @@ func TestResetEmailUsesTheRecipientsLanguage(t *testing.T) {
 		t.Error("the reset went out in the requester's language, not the reader's")
 	}
 }
+
+// The invitation's two fields each sit under a label a reader can see.
+// Side by side with only an aria-label they were two unlabelled boxes, and
+// which language the second one chose — the admin's, the board's, the
+// invitation's — was a guess.
+func TestInviteFormLabelsItsFields(t *testing.T) {
+	t.Parallel()
+
+	srv, _, _ := invitingServer(t)
+	_, session := adminSession(t, srv)
+
+	body := fetchAs(t, srv, "/admin/players/harda", session).Body.String()
+	start := strings.Index(body, `action="/admin/players/harda/invite"`)
+	if start < 0 {
+		t.Fatal("no invite form in the editor")
+	}
+	form := body[start:]
+	form = form[:strings.Index(form, "</form>")]
+
+	for _, field := range []string{`name="invite_email"`, `name="locale"`} {
+		at := strings.Index(form, field)
+		if at < 0 {
+			t.Fatalf("the invite form has no %s", field)
+		}
+		open := strings.LastIndex(form[:at], `<label class="field">`)
+		if open < 0 || strings.Contains(form[open:at], "</label>") {
+			t.Errorf("%s is not inside a label of its own", field)
+			continue
+		}
+		if !strings.Contains(form[open:at], `class="field-label"`) {
+			t.Errorf("%s has no visible label", field)
+		}
+	}
+	if !strings.Contains(form, "Language of the invitation") {
+		t.Error("the language field does not say what it is the language of")
+	}
+}

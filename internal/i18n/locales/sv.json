@@ -540,7 +540,7 @@
   "admin.inviteHint": "De väljer sitt eget lösenord. Länken fungerar i 7 dagar.",
   "admin.inviteSent": "Inbjudan skickad.",
   "admin.invitePending": "Inbjuden %s · länken gäller till %s",
-  "admin.inviteLanguage": "Språk",
+  "admin.inviteLanguage": "Inbjudans språk",
   "admin.error.noMail": "Den här installationen har ingen mejlserver, så inbjudningar kan inte skickas.",
   "admin.error.emailHasAccount": "Adressen har redan ett konto. Koppla det ovan i stället.",
   "admin.error.alreadyLinked": "Spelaren har redan en inloggning.",
