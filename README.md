@@ -820,8 +820,13 @@ board down too, so it is reserved for faults a restart addresses.
 
 Everything else — when a result last arrived, how current the board is, what
 is held for unclaimed senders, whether the bridge is connected, and which
-build is running — is on **Admin → Diagnostics**, and a warning line follows you around the admin area
-when something there needs attention. That page leads with freshness rather
+build is running — is on **Admin → Diagnostics**. When something there
+needs attention an admin is told from any page, by a badge on the avatar
+and a list at the top of the account menu:
+a bridge that has stopped or has been reconnecting for ten minutes, a board
+with no result for a day and a half, and results held for a sender nobody
+has claimed. The list also holds results players have entered or changed
+for themselves, until the activity log has been opened. That page leads with freshness rather
 than connection state on purpose: a bridge pointed at the wrong group is
 connected, answering, and delivering nothing, and a connection indicator is
 green throughout.

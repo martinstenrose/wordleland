@@ -1056,8 +1056,8 @@ the five sections, each with a line of state (who is waiting, how many can
 sign in, the last change, the bridge). On a wide window the sections are a
 segmented bar under the page head instead and `/admin` is rarely seen. The
 account menu's admin row goes to Pending while anyone waits and to Settings
-otherwise, and the avatar carries the count of senders waiting everywhere but
-Pending itself.
+otherwise. The avatar's badge counts everything the menu has to say — see
+*Notifications*.
 
 **A player's editor holds their Signal senders and their login.** A sender
 can be unlinked; a login reset, unlinked, attached from the list of logins
@@ -1165,9 +1165,8 @@ and what was kept on purpose:
   on the control a redraw in place replaced, so the next Tab moves on from
   there; after a pointer press it does so quietly, since Safari draws the
   ring for any focus a script sets and a clicked pill was left circled.
-- **The avatar's badge** is the design's 22px at both widths. It counts
-  senders waiting for now and is named for where it sits, not for
-  pending, since other notifications may use it.
+- **The avatar's badge** is the design's 22px at both widths. It has
+  since come to count every notification, not only senders waiting.
 - **Kept as they are:** Today's green puzzle number in the eyebrow, the
   Puzzle page's row height and its full month name.
 
@@ -1715,7 +1714,7 @@ forget one:
 
 - *Any day, not only recent ones.* A limit of a week was drawn and
   dropped. What it stood in for was somebody noticing, and an admin is told
-  of every result a player enters or changes — see *The bell* — while
+  of every result a player enters or changes — see *Notifications* — while
   everyone is shown "edited" on a score that was changed.
 - *A player cannot remove a result.* A removed bad day improves an average,
   and unlike a changed score it leaves nothing on the page to show for it.
@@ -1729,6 +1728,49 @@ forget one:
 A retired player with no result that day is not listed in the edit mode —
 listing everyone who ever played on every day would bury the group — so
 theirs is the command line's to add.
+
+## Notifications
+
+The avatar carries a badge and the account menu opens on a list, and for an
+admin that list is what wants attention: a Signal bridge that has stopped,
+one that has been reconnecting for ten minutes, a board with no result for
+a day and a half, results held for a sender nobody has claimed, and results
+players entered or changed for themselves. The badge counts the rows and
+takes the colour of the worst.
+
+**It is the signal the container's "unhealthy" used to be.** When the
+services merged, a stopped bridge could no longer fail the health probe
+without taking the board down with it, and the news moved to Diagnostics, a
+page you have to think to open. A warning line on the Players tab closed
+part of that. This closes the rest: the avatar is on every page an admin
+reads, the board included, which is where an admin actually is.
+
+**In the account menu, not behind a bell of its own.** A bell in the bar
+was built first. With a handful of things that can ever be listed, a second
+round button beside the avatar was a control that is empty nearly always,
+and the avatar already carried a badge for senders waiting. With nothing to
+say the bar and the menu are exactly as they were. A bell is the thing to
+come back to if members get news of their own.
+
+**Nothing in it is its own.** Every row is read from what the page it leads
+to already holds — the bridge's state, the freshness Diagnostics leads
+with, the pending count, the activity log — so the list cannot say
+something those pages do not. A reconnect is only listed once it has
+lasted ten minutes: signal-cli drops and regains its connection in the
+ordinary course of a day, and results posted meanwhile are fetched once it
+is back. Results the bridge abandoned are not listed: that count clears
+with the next result that lands, so the row would vanish before anybody
+read it, and keeping it would need a record that does not exist.
+
+**Nothing is dismissed from the list.** A row goes when what it reports is
+dealt with. For a player's change that is the admin having opened the
+activity log, which is where the row leads: the log shows the change with
+what it replaced, and the puzzle's number there leads on to the day. That
+is one fact per admin — `users.activity_seen_id`, the newest log row that
+existed when they last opened it — rather than a flag on the log row,
+because read is a fact about a reader. A time window was the alternative
+and is worse both ways: it nags after the change was read and drops it
+unread.
 
 ## Deliberately not built
 
