@@ -128,10 +128,40 @@ func (v *verifier) check(ctx context.Context) (Verification, error) {
 	return result, nil
 }
 
+// account is one entry of /v1/accounts, which has had two shapes: a bare
+// number up to signal-cli-rest-api 0.101, and from 0.102 an object carrying
+// the number beside the account's id. Both are read, because the image is
+// not ours to pin and reading only one made every check against the other
+// fail to parse — which is reported as signal-cli not answering, and left
+// the configuration unconfirmed for as long as the process ran.
+type account string
+
+func (a *account) UnmarshalJSON(data []byte) error {
+	var number string
+	if err := json.Unmarshal(data, &number); err == nil {
+		*a = account(number)
+		return nil
+	}
+	var entry struct {
+		Number string `json:"number"`
+	}
+	if err := json.Unmarshal(data, &entry); err != nil {
+		return err
+	}
+	*a = account(entry.Number)
+	return nil
+}
+
 func (v *verifier) accounts(ctx context.Context) ([]string, error) {
-	var accounts []string
-	err := v.get(ctx, v.apiURL+"/v1/accounts", &accounts)
-	return accounts, err
+	var entries []account
+	if err := v.get(ctx, v.apiURL+"/v1/accounts", &entries); err != nil {
+		return nil, err
+	}
+	accounts := make([]string, len(entries))
+	for i, a := range entries {
+		accounts[i] = string(a)
+	}
+	return accounts, nil
 }
 
 func (v *verifier) groups(ctx context.Context) ([]group, error) {
