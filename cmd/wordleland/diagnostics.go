@@ -195,6 +195,24 @@ func runDiagnostics(e *env, args []string) error {
 		return err
 	}
 
+	socket := statusSocketPath(e.dbPath)
+	st, askErr := askServer(e.ctx, socket)
+	if askErr != nil {
+		askErr = fmt.Errorf("no running server answered on %s: %w", socket, askErr)
+	}
+
+	if e.json {
+		if err := e.printJSON(newDiagnosticsRecord(fresh, st, askErr == nil)); err != nil {
+			return err
+		}
+		if askErr != nil {
+			return askErr
+		}
+		return bridgeFailure(st.Bridge)
+	}
+
+	// Aligned rather than bordered: it is one thing described, not rows to
+	// compare.
 	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
 	row := func(label, value string) { fmt.Fprintf(w, "%s\t%s\n", label, value) }
 
@@ -211,38 +229,119 @@ func runDiagnostics(e *env, args []string) error {
 	row("Held", fmt.Sprintf("%d result(s) from %d unclaimed sender(s)",
 		fresh.PendingResults, fresh.PendingSenders))
 
-	socket := statusSocketPath(e.dbPath)
-	st, err := askServer(e.ctx, socket)
-	if err != nil {
+	if askErr != nil {
 		row("Server", "not answering")
-		if ferr := w.Flush(); ferr != nil {
-			return ferr
-		}
-		return fmt.Errorf("no running server answered on %s: %w", socket, err)
+	} else {
+		row("Server", "running, "+st.Version)
+		bridgeRows(row, st.Bridge, now)
 	}
-	row("Server", "running, "+st.Version)
-
-	failure := bridgeRows(row, st.Bridge, now)
 	if err := w.Flush(); err != nil {
 		return err
 	}
-	return failure
+	if askErr != nil {
+		return askErr
+	}
+	return bridgeFailure(st.Bridge)
 }
 
-// bridgeRows prints the bridge, and returns an error when it has stopped.
-func bridgeRows(row func(label, value string), b *bridgeStatus, now time.Time) error {
+// diagnosticsRecord is the report for --json.
+type diagnosticsRecord struct {
+	LastResultAt *time.Time `json:"last_result_at"`
+	NewestPuzzle *int       `json:"newest_puzzle"`
+	HeldResults  int        `json:"held_results"`
+	HeldSenders  int        `json:"held_senders"`
+	// Server is null when none answered, and Bridge when the one that did
+	// has none configured.
+	Server *serverRecord `json:"server"`
+}
+
+type serverRecord struct {
+	Version string        `json:"version"`
+	Bridge  *bridgeRecord `json:"bridge"`
+}
+
+type bridgeRecord struct {
+	Running       bool       `json:"running"`
+	StoppedReason *string    `json:"stopped_reason"`
+	Connected     bool       `json:"connected"`
+	Since         *time.Time `json:"since"`
+	Account       string     `json:"account"`
+	GroupID       string     `json:"group_id"`
+	GroupName     *string    `json:"group_name"`
+	// Configuration is confirmed, failed, or pending while signal-cli has
+	// not answered.
+	Configuration        string     `json:"configuration"`
+	ConfigurationProblem *string    `json:"configuration_problem"`
+	LastMessageAt        *time.Time `json:"last_message_at"`
+	ResultsLost          int        `json:"results_lost"`
+	DeliveryFailingSince *time.Time `json:"delivery_failing_since"`
+	NeedsAttention       *string    `json:"needs_attention"`
+}
+
+func newDiagnosticsRecord(fresh store.Freshness, st serverStatus, answered bool) diagnosticsRecord {
+	r := diagnosticsRecord{
+		LastResultAt: jsonTime(fresh.LastResultAt),
+		HeldResults:  fresh.PendingResults,
+		HeldSenders:  fresh.PendingSenders,
+	}
+	if fresh.LatestPuzzle > 0 {
+		r.NewestPuzzle = &fresh.LatestPuzzle
+	}
+	if !answered {
+		return r
+	}
+	r.Server = &serverRecord{Version: st.Version}
+	if st.Bridge == nil {
+		return r
+	}
+	b := st.Bridge.Status
+	configuration := "pending"
+	switch {
+	case b.Verification.OK():
+		configuration = "confirmed"
+	case b.Verification.Done:
+		configuration = "failed"
+	}
+	r.Server.Bridge = &bridgeRecord{
+		Running:              st.Bridge.Alive,
+		StoppedReason:        orNull(st.Bridge.Why),
+		Connected:            b.Connected,
+		Since:                jsonTime(b.Since),
+		Account:              b.Account,
+		GroupID:              b.Group,
+		GroupName:            orNull(b.Verification.GroupName),
+		Configuration:        configuration,
+		ConfigurationProblem: orNull(b.Verification.Problem),
+		LastMessageAt:        jsonTime(b.LastMessage),
+		ResultsLost:          b.Dropped,
+		DeliveryFailingSince: jsonTime(b.DeliveryFailingSince),
+	}
+	if !b.OK {
+		r.Server.Bridge.NeedsAttention = orNull(b.Reason)
+	}
+	return r
+}
+
+// bridgeFailure is the error for a bridge that has stopped.
+func bridgeFailure(b *bridgeStatus) error {
+	if b == nil || b.Alive {
+		return nil
+	}
+	return errors.New("the Signal bridge has stopped: " + b.Why)
+}
+
+// bridgeRows describes the bridge.
+func bridgeRows(row func(label, value string), b *bridgeStatus, now time.Time) {
 	if b == nil {
 		row("Signal bridge", "not configured")
-		return nil
+		return
 	}
 	st := b.Status
 
-	var failure error
 	if b.Alive {
 		row("Signal bridge", "running")
 	} else {
 		row("Signal bridge", "stopped: "+b.Why)
-		failure = errors.New("the Signal bridge has stopped: " + b.Why)
 	}
 
 	connection := "reconnecting"
@@ -287,7 +386,6 @@ func bridgeRows(row func(label, value string), b *bridgeStatus, now time.Time) e
 	if !st.OK {
 		row("Needs attention", st.Reason)
 	}
-	return failure
 }
 
 // since is a moment as a reader in a shell wants it: when, and how long ago.

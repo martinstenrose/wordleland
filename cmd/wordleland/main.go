@@ -33,6 +33,8 @@ type env struct {
 	// activity log. The CLI has no session, so it must be told.
 	adminEmail string
 	out        io.Writer
+	// json is whether --json was given. See output.go.
+	json bool
 }
 
 func main() {
@@ -80,6 +82,9 @@ Nouns:
 Global flags:
   --db <path>      database path (default %s)
   --as <address>   the admin performing the change; defaults to $ADMIN_EMAIL
+  --json           print JSON
+
+--json is for the verbs that list or show something; the others refuse it.
 
 Every verb that writes needs --as, so the change is attributed to somebody.
 
@@ -91,6 +96,7 @@ func run(args []string, out io.Writer) error {
 	global.SetOutput(out)
 	dbPath := global.String("db", "", "path to the SQLite database")
 	asEmail := global.String("as", "", "`address` of the admin performing the change")
+	asJSON := global.Bool("json", false, "print JSON")
 	global.Usage = func() { fmt.Fprintf(out, usage, config.DefaultDBPath) }
 
 	if err := global.Parse(args); err != nil {
@@ -100,6 +106,14 @@ func run(args []string, out io.Writer) error {
 	if len(rest) == 0 {
 		global.Usage()
 		return errors.New("no command given")
+	}
+
+	// The commands with no verb of their own; dispatch asks for the rest.
+	switch rest[0] {
+	case "serve", "version", "placing-test", "backfill", "ask", "diagnostics":
+		if err := checkJSON(*asJSON, rest[0]); err != nil {
+			return err
+		}
 	}
 
 	if *dbPath == "" {
@@ -154,7 +168,7 @@ func run(args []string, out io.Writer) error {
 	}
 	defer db.Close()
 
-	e := &env{ctx: ctx, db: db, dbPath: *dbPath, adminEmail: *asEmail, out: out}
+	e := &env{ctx: ctx, db: db, dbPath: *dbPath, adminEmail: *asEmail, out: out, json: *asJSON}
 
 	noun, verbArgs := rest[0], rest[1:]
 	switch noun {
@@ -245,6 +259,9 @@ func dispatch(e *env, noun string, cmds []subcommand, args []string) error {
 	}
 	for _, c := range cmds {
 		if c.name == args[0] {
+			if err := checkJSON(e.json, noun+" "+c.name); err != nil {
+				return err
+			}
 			return c.run(e, args[1:])
 		}
 	}

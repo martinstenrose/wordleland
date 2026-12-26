@@ -629,6 +629,20 @@ docker compose exec app /wordleland help
 answer over the last thirty days, newest first, for deciding what to teach
 it next.
 
+Lists print as a table. For a script, `--json` prints the values with their
+types: times in UTC, `null` for what is absent, `[]` for an empty list. It
+is a global flag, so it goes before the noun:
+
+```sh
+docker compose exec -T app /wordleland --json player list | jq -r '.[].slug'
+docker compose exec -T app /wordleland --json identity pending | jq '.[].external_id'
+```
+
+It applies to every `list`, and to `identity pending`, `activity show`,
+`slug show` and `diagnostics`. Any other command refuses it, before doing
+anything. `activity list` still stops at its `--limit`, and only the table
+says when there was more.
+
 ```sh
 # An ingest token, for a curl client or another bridge. Shown once.
 # The Signal bridge does not need one: it runs inside the app.
@@ -924,9 +938,9 @@ go test -tags browser -run TestBrowser ./internal/web/
 ```
 
 Running the server directly, without Docker, needs the same environment
-`compose.yml` would otherwise supply. Global flags (`--db`, `--as`) come
-before the noun — unlike a Docker `exec`, where they follow `/wordleland`
-but still precede the noun the same way:
+`compose.yml` would otherwise supply. Global flags (`--db`, `--as`,
+`--json`) come before the noun — unlike a Docker `exec`, where they follow
+`/wordleland` but still precede the noun the same way:
 
 ```sh
 TOTP_KEY=$(head -c 32 /dev/urandom | base64) \

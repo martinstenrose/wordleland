@@ -4,7 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"text/tabwriter"
 
 	"github.com/martinstenrose/wordleland/internal/store"
 )
@@ -188,19 +187,21 @@ func playerList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(players) == 0 {
-		fmt.Fprintln(e.out, "No players yet.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "SLUG\tNAME\tMEMBER\tLOGIN")
+	type record struct {
+		Slug   string  `json:"slug"`
+		Name   string  `json:"name"`
+		Member bool    `json:"member"`
+		Login  *string `json:"login"`
+	}
+	records := make([]record, 0, len(players))
+	t := table{columns: []string{"SLUG", "NAME", "MEMBER", "LOGIN"}, empty: "No players yet."}
 	for _, p := range players {
 		member := "yes"
 		if !p.Active {
 			member = "left"
 		}
-		login := "-"
+		login := ""
 		if p.UserID != nil {
 			user, err := store.UserByID(e.ctx, e.db, *p.UserID)
 			if err != nil {
@@ -208,9 +209,10 @@ func playerList(e *env, args []string) error {
 			}
 			login = user.Email
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", p.Slug, p.Name, member, login)
+		t.rows = append(t.rows, []string{p.Slug, p.Name, member, orDash(login)})
+		records = append(records, record{p.Slug, p.Name, p.Active, orNull(login)})
 	}
-	return w.Flush()
+	return e.printList(t, records)
 }
 
 func (e *env) lookupPlayer(slug string) (store.Player, error) {

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"text/tabwriter"
 	"time"
 
 	"github.com/martinstenrose/wordleland/internal/store"
@@ -27,15 +25,16 @@ func questionsList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(questions) == 0 {
-		fmt.Fprintln(e.out, "No unanswered questions.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "ASKED\tQUESTION")
-	for _, q := range questions {
-		fmt.Fprintf(w, "%s\t%s\n", q.AskedAt.Local().Format(time.DateOnly), q.Question)
+	type record struct {
+		AskedAt  *time.Time `json:"asked_at"`
+		Question string     `json:"question"`
 	}
-	return w.Flush()
+	records := make([]record, 0, len(questions))
+	t := table{columns: []string{"ASKED", "QUESTION"}, empty: "No unanswered questions."}
+	for _, q := range questions {
+		t.rows = append(t.rows, []string{q.AskedAt.Local().Format(time.DateOnly), q.Question})
+		records = append(records, record{jsonTime(q.AskedAt), q.Question})
+	}
+	return e.printList(t, records)
 }
