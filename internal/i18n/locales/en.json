@@ -1322,5 +1322,13 @@
   "admin.results.none": "Nothing missing in the last %d days",
   "admin.results.sub": "Results are edited on each day’s page",
   "admin.results.gap": "Latest gap",
-  "admin.results.today": "Today’s puzzle"
+  "admin.results.today": "Today’s puzzle",
+  "results.own.shareLabel": "Your share text",
+  "results.own.shareHint": "The same text you post in the group. Your grid comes with it.",
+  "results.own.replaceAsk": "You already have a result for this day. Replace it?",
+  "results.own.replaceSeen": "Everyone will see that the result was edited.",
+  "results.own.locked": "Entered by an admin",
+  "results.own.added": "Added %s for %s.",
+  "results.own.replaced": "Your result for %s is now %s.",
+  "results.own.grid": "Added your grid for %s."
 }

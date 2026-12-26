@@ -67,18 +67,34 @@
   <section class="card puzzle-card">
     <ol class="puzzle-rows">
       {{range .Rows}}
-        <li class="puzzle-row">
+        <li class="puzzle-row{{with .Own}} own{{if .Open}} open{{else if .Lit}} lit{{end}}{{end}}"{{if .Own}} id="row-own"{{end}}>
           <span class="puzzle-rank num">{{.Rank}}</span>
-          <span class="cell t{{.Tone}} puzzle-tile">{{.Label}}</span>
+          <span class="cell {{if .Label}}t{{.Tone}}{{else}}gap{{end}} puzzle-tile">{{.Label}}</span>
           <span class="puzzle-id">
             <a class="player puzzle-name" href="{{.Href}}">{{.Name}}</a>
             <span class="puzzle-sub">{{.Sub}}{{if .Edited}} · {{$.T.T "results.edited"}}{{end}}</span>
           </span>
+          {{/* The reader's own row: the one thing they can do to it, or why
+               they cannot. Nobody else's row has this, and the share link
+               has none at all. */}}
+          {{with .Own}}
+            <span class="day-acts">
+              {{if .Open}}<a class="day-act" href="{{.CloseHref}}">{{symbol "close" 17}}<span class="day-act-text">{{$.T.T "action.close"}}</span></a>
+              {{else if .Locked}}<span class="day-locked">{{symbol "lock" 15}}<span class="day-act-text">{{.Locked}}</span></span>
+              {{else if .AddHref}}<a class="btn secondary small day-add" href="{{.AddHref}}#row-own">{{symbol "add" 17}}<span class="day-act-text">{{$.T.T "results.add"}}</span></a>
+              {{else}}
+                {{if .GridHref}}<a class="day-act" href="{{.GridHref}}#row-own">{{symbol "add" 17}}<span class="day-act-text">{{$.T.T "results.addGrid"}}</span></a>{{end}}
+                <a class="day-act" href="{{.CorrectHref}}#row-own">{{symbol "edit" 17}}<span class="day-act-text">{{$.T.T "results.correct"}}</span></a>
+              {{end}}
+            </span>
+          {{end}}
           <span class="puzzle-grid">{{template "pattern" (dict "Grid" .Grid "Size" "lg")}}</span>
+          {{with .Own}}{{with .Open}}<div class="day-open">{{template "result-editor" (dict "E" . "CSRFToken" $.CSRFToken "T" $.T)}}</div>{{end}}{{end}}
         </li>
       {{end}}
     </ol>
   </section>
+  {{if .Toast}}{{template "toast" (dict "Href" .ToastHref "Text" .Toast "T" .T)}}{{end}}
 {{else}}
   {{template "page-empty" (dict "Icon" "tag" "Title" (.T.T "puzzle.empty.title") "Body" (.T.T "puzzle.empty.body"))}}
 {{end}}

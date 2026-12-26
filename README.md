@@ -654,6 +654,8 @@ docker compose exec app /wordleland identity reassign \
 # Corrections. A hand-entered value wins over anything the Signal bridge sends.
 # An admin can do the same in the browser: open the day's Puzzle page and
 # press "Edit day" to add, correct or remove anybody's result for that day.
+# A player whose login is linked to them can add or correct their own, from
+# their row on the same page.
 # --grid is optional: the guesses as rows of g, y and n — green, yellow,
 # neither — joined by a slash, one row per guess.
 docker compose exec app /wordleland results set --player martin --puzzle 1893 --guesses 4 --hard-mode

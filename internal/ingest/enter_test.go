@@ -142,3 +142,65 @@ func TestEnterAddsAMissingGridWithoutBeingToldToReplace(t *testing.T) {
 		}
 	}
 }
+
+// A player enters for themselves and nobody else, and what an admin
+// entered is not theirs to change — not even with consent to replace, and
+// not to give it a grid.
+func TestEnterAsAPlayerIsForTheirOwnResults(t *testing.T) {
+	t.Parallel()
+
+	db, admin := applyDB(t)
+	ctx := context.Background()
+	martin := mustPlayer(t, db, admin, "Martin", "martin")
+	nova := mustPlayer(t, db, admin, "Nova", "nova")
+
+	login, err := store.CreateUser(ctx, db, admin, "player@example.tld", "hash", false)
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	martin, err = store.LinkPlayer(ctx, db, admin, martin.ID, &login.ID)
+	if err != nil {
+		t.Fatalf("LinkPlayer: %v", err)
+	}
+	self := store.PlayerActor(login.ID)
+	three, four := 3, 4
+
+	// Their own, on a day with nothing: filed, and stamped with them.
+	if _, err := Enter(ctx, db, self, martin, Submission{PuzzleNo: 1500, Solved: true, Guesses: &four}, false); err != nil {
+		t.Fatalf("Enter for themselves: %v", err)
+	}
+	got, _ := store.ResultFor(ctx, db, 1500, martin.ID)
+	if got.EnteredBy == nil || *got.EnteredBy != login.ID {
+		t.Errorf("entered_by = %v, want the player's own login", got.EnteredBy)
+	}
+	// And theirs to change afterwards.
+	if _, err := Enter(ctx, db, self, martin, Submission{PuzzleNo: 1500, Solved: true, Guesses: &three}, true); err != nil {
+		t.Errorf("replacing their own entry: %v", err)
+	}
+
+	// Somebody else's: refused, nothing written.
+	if _, err := Enter(ctx, db, self, nova, Submission{PuzzleNo: 1500, Solved: true, Guesses: &four}, false); !errors.Is(err, ErrNotTheirs) {
+		t.Errorf("Enter for another player = %v, want ErrNotTheirs", err)
+	}
+	if _, err := store.ResultFor(ctx, db, 1500, nova.ID); !errors.Is(err, store.ErrResultNotFound) {
+		t.Error("an entry for another player was filed")
+	}
+
+	// What an admin entered stays as the admin left it.
+	if _, err := Enter(ctx, db, admin, martin, Submission{PuzzleNo: 1501, Solved: true, Guesses: &four}, false); err != nil {
+		t.Fatalf("the admin's entry: %v", err)
+	}
+	withGrid := Submission{PuzzleNo: 1501, Solved: true, Guesses: &four, Grid: "nnnnn/nnnnn/nnnnn/ggggg"}
+	for name, sub := range map[string]Submission{
+		"a new score":   {PuzzleNo: 1501, Solved: true, Guesses: &three},
+		"only its grid": withGrid,
+	} {
+		if _, err := Enter(ctx, db, self, martin, sub, true); !errors.Is(err, ErrNotTheirs) {
+			t.Errorf("%s over an admin's entry = %v, want ErrNotTheirs", name, err)
+		}
+	}
+	got, _ = store.ResultFor(ctx, db, 1501, martin.ID)
+	if *got.Guesses != 4 || got.Grid != "" {
+		t.Errorf("the admin's entry was changed: %+v", got)
+	}
+}
