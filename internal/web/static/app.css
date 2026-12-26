@@ -615,6 +615,27 @@ body {
 
 /* The account, or the empty seat where one would be. */
 .account { flex: none; }
+/* Notifications: the avatar's badge counts them and takes the colour of
+   the worst — red for what is broken, amber for what is worth a look, the
+   accent for what is only waiting — and the list opens at the top of the
+   account menu, each row a link to the page that deals with it. The
+   heading folds the list away; it is a <details>, so that needs no script,
+   and it is open again each time the page is drawn. */
+.avatar-badge.bad { background: var(--score-x); color: var(--score-x-ink); }
+.avatar-badge.warn { background: oklch(.72 .14 70); color: oklch(.22 .012 65); }
+.notif-fold > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; }
+.notif-fold > summary::-webkit-details-marker { display: none; }
+.notif-fold > summary .sym { transition: transform .15s; }
+.notif-fold[open] > summary .sym { transform: rotate(180deg); }
+.notif-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 14px; color: inherit; text-decoration: none; }
+.notif-row:hover { background: var(--glass-hover); }
+.notif-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--color-surface-raised); }
+.notif-icon.bad { background: var(--score-x); color: var(--score-x-ink); }
+.notif-icon.warn { background: oklch(.72 .14 70); color: oklch(.22 .012 65); }
+.notif-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.notif-title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.notif-sub { font-size: 12px; line-height: 1.45; color: var(--color-muted); }
+@media (prefers-reduced-motion: reduce) { .notif-fold > summary .sym { transition: none; } }
 .bar-orb {
   display: grid;
   place-items: center;

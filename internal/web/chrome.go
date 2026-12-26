@@ -151,6 +151,10 @@ type chrome struct {
 	// PendingCount is how many senders wait in Pending results, counted for
 	// an admin only; 0 for everyone else.
 	PendingCount int
+
+	// Notifications is the list at the top of the account menu: for an admin, what wants their
+	// attention; empty for everyone else. See notifications.go.
+	Notifications notifications
 }
 
 // SignedIn reports whether the account menu should render.
@@ -287,15 +291,16 @@ func (s *Server) newChrome(w http.ResponseWriter, r *http.Request, prefix, view 
 	if user, ok := authenticated(r); ok && !readOnly {
 		c.User = &user
 		c.Initials = initialsFor(user.Email)
-		// Senders waiting to be claimed, for an admin: a count on the
-		// avatar from anywhere, since a result held for want of a click is
-		// a result missing from the board. One aggregate query.
+		// For an admin, what wants their attention: the notifications, and the count
+		// of senders waiting that the admin area's own tabs carry. One read
+		// of the same figures Diagnostics leads with.
 		if user.IsAdmin {
-			if senders, err := store.ListPendingSenders(r.Context(), s.db); err == nil {
-				c.PendingCount = len(senders)
-			} else {
-				s.logger.Error("count pending senders", "error", err)
+			fresh, err := store.ReadFreshness(r.Context(), s.db)
+			if err != nil {
+				s.logger.Error("read freshness for notifications", "error", err)
 			}
+			c.PendingCount = fresh.PendingSenders
+			c.Notifications = s.notificationsFor(r, t, user, fresh, time.Now())
 		}
 		c.DisplayName = user.Email
 		// The player this account plays as, where there is one: the account

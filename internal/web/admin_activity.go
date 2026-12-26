@@ -77,6 +77,15 @@ func (s *Server) handleAdminActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Opening the log is what marks a player's change as seen, and it is
+	// marked before the bar is built, so the menu on this very page has
+	// already stopped saying so.
+	if admin, ok := authenticated(r); ok {
+		if err := store.MarkActivitySeen(r.Context(), s.db, admin.ID); err != nil {
+			s.logger.Error("mark activity seen", "error", err)
+		}
+	}
+
 	page := activityPage{
 		chrome: s.adminChrome(w, r, "activity"),
 

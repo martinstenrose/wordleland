@@ -145,8 +145,8 @@
     <details class="account menu" name="menu-group">
       <summary class="bar-orb glass" aria-label="{{.T.T "account.menu"}}" title="{{.T.T "account.menu"}}">
         <span class="bar-initials" aria-hidden="true">{{.Initials}}</span>
-        {{/* Senders waiting, for an admin, except where they are the page. */}}
-        {{if and .PendingCount (ne .AdminTab "pending")}}<span class="avatar-badge num" title="{{.T.TN "pending.waiting" .PendingCount}}">{{.PendingCount}}</span>{{end}}
+        {{/* How many things the menu has to say, coloured by the worst. */}}
+        {{if .Notifications.Count}}<span class="avatar-badge num{{with .Notifications.Tone}} {{.}}{{end}}" title="{{.T.T "notif.count" .Notifications.Count}}">{{.Notifications.Count}}</span>{{end}}
       </summary>
       <div class="menu-panel glass account-menu">
         <div class="account-who">
@@ -157,6 +157,25 @@
           </span>
         </div>
         <hr>
+        {{/* Notifications: what wants an admin's attention, above everything
+             else in the menu and absent when there is nothing to say. Every
+             row is a link to the page that deals with what it reports. See
+             notifications.go. */}}
+        {{if .Notifications.Count}}
+          <details class="notif-fold" open>
+            <summary class="menu-kicker"><span>{{.T.T "notif.title"}}</span>{{symbol "expand_more" 18}}</summary>
+            {{range .Notifications.Items}}
+              <a class="notif-row" href="{{.Href}}">
+                <span class="notif-icon{{with .Tone}} {{.}}{{end}}">{{symbol .Icon 18}}</span>
+                <span class="notif-id">
+                  <span class="notif-title">{{.Title}}</span>
+                  <span class="notif-sub">{{.Sub}}{{with .Clock}} · {{.}}{{end}}</span>
+                </span>
+              </a>
+            {{end}}
+          </details>
+          <hr>
+        {{end}}
         {{template "preferences" .}}
         {{template "about" (dict "C" .)}}
         <a class="menu-row" href="/settings">{{symbol "settings" 20}}<span class="menu-row-label">{{.T.T "nav.settings"}}</span></a>
