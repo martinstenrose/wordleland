@@ -73,6 +73,10 @@ func TestTodayShowsTheCurrentPuzzleAndWhoIsOut(t *testing.T) {
 
 	srv := testServer(t)
 	seedBoard(t, srv)
+	// One of the regulars has not posted today.
+	if _, err := srv.db.Exec(`DELETE FROM results WHERE puzzle_no = ? AND player_id = (SELECT id FROM players WHERE slug = 'normalb')`, currentPuzzle()); err != nil {
+		t.Fatalf("remove a result: %v", err)
+	}
 	slug, _, _ := store.EnsureShareSlug(context.Background(), srv.db)
 
 	rec := fetchAs(t, srv, "/share/"+slug+"/today", nil)
@@ -81,14 +85,18 @@ func TestTodayShowsTheCurrentPuzzleAndWhoIsOut(t *testing.T) {
 	}
 	body := rec.Body.String()
 
-	if !strings.Contains(body, "5 of 6 in") {
+	if !strings.Contains(body, "4 of 5 in") {
 		t.Error("the day does not say how many have filed")
 	}
-	// seedBoard gives lapsed no recent games, so they are still out today.
 	// The names are behind a disclosure, but they are in the markup either
 	// way — that is the point of a disclosure rather than a round trip.
-	if !strings.Contains(body, "Lapsed") {
+	if !strings.Contains(body, "Normalb") {
 		t.Error("a player with no result today is not listed as out")
+	}
+	// seedBoard gives lapsed no games for months: nobody is waiting for
+	// them, and they are not counted among those expected.
+	if out, _ := sectionOf(body, `<details class="today-out">`, "</details>"); strings.Contains(out, "Lapsed") {
+		t.Error("a player away for months is listed as still out")
 	}
 	if !strings.Contains(body, "results in") {
 		t.Error("the day's filed count is missing")

@@ -131,10 +131,12 @@ mind.
 
 **It also posts back once a day.** When every active player has filed, or just
 after midnight if they have not, it sends one message naming the day's best
-result and where the month stands. Retired players are not waited for. On the
-month's last day the standing is left out — the 🏆 message right after it is
-what delivers the result — unless `SIGNAL_ANNOUNCE_MONTHS` is off, in which
-case nothing else would ever say it.
+result and where the month stands. Retired players are not waited for, and
+nor is anybody who has not posted for seven days — their next result
+brings them back. On the month's last day the standing is left out — the 🏆
+message right after it is what delivers the result — unless
+`SIGNAL_ANNOUNCE_MONTHS` is off, in which case nothing else would ever say
+it.
 
 The daily check also runs once at startup, so a midnight missed to a restart
 or an outage is caught up as soon as the app is back rather than waiting for

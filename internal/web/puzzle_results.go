@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -316,14 +315,17 @@ func (s *Server) editDay(r *http.Request, t translator, n int, date time.Time, d
 	}
 
 	// Everyone who filed, best first as the page lists them, then everyone
-	// still in the group who has not. A retired player with a result that
-	// day is among the first; one without is not listed, and their result
-	// is the command line's to add.
+	// still in the group who has not: those expected that day, and after
+	// them those who were away — nobody was waiting for them, but a result
+	// of theirs found later is added here like anyone's. A retired player
+	// with a result that day is among the first; one without is not
+	// listed, and their result is the command line's to add.
 	var players []store.Player
 	for _, e := range day.Filed {
 		players = append(players, e.Player)
 	}
 	players = append(players, day.Missing...)
+	players = append(players, day.Away...)
 
 	q := r.URL.Query()
 	open := q.Get(editParam)
@@ -826,14 +828,15 @@ func (s *Server) nextEmptyRow(r *http.Request, n int, justEntered int64) string 
 	if err != nil {
 		return ""
 	}
-	filed, err := store.ResultsForPuzzle(r.Context(), s.db, n)
+	results, err := store.ResultsForBoard(r.Context(), s.db)
 	if err != nil {
 		return ""
 	}
-	// By name, the order the page lists them in.
-	sort.Slice(players, func(i, j int) bool { return players[i].Name < players[j].Name })
-	for _, p := range players {
-		if _, has := filed[p.ID]; p.Active && !has && p.ID != justEntered {
+	// Those expected that day, by name as the page lists them. Somebody
+	// who was away has a row too, but it does not open by itself: an admin
+	// filling in a day is not looking for theirs.
+	for _, p := range stats.ComputeToday(players, results, n).Missing {
+		if p.ID != justEntered {
 			return p.Slug
 		}
 	}

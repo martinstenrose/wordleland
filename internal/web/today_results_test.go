@@ -144,25 +144,30 @@ func TestTheDaysProgressIsAFigureAndTheNamesAreADisclosure(t *testing.T) {
 
 	srv := testServer(t)
 	seedBoard(t, srv)
+	// One of the regulars has not posted today.
+	if _, err := srv.db.Exec(`DELETE FROM results WHERE puzzle_no = ? AND player_id = (SELECT id FROM players WHERE slug = 'normalb')`, currentPuzzle()); err != nil {
+		t.Fatalf("remove a result: %v", err)
+	}
 	slug, _, _ := store.EnsureShareSlug(context.Background(), srv.db)
 
 	body := fetchAs(t, srv, "/share/"+slug+"/", nil).Body.String()
 
-	// Five of the six filed; lapsed did not.
-	if !strings.Contains(body, `aria-label="5 of 6 results in"`) {
+	// Four of the five expected filed. Lapsed, away for months, is not
+	// among them.
+	if !strings.Contains(body, `aria-label="4 of 5 results in"`) {
 		t.Error("the progress track does not say the count as a sentence")
 	}
-	if !strings.Contains(body, `--pct: 83`) {
+	if !strings.Contains(body, `--pct: 80`) {
 		t.Error("the progress track is not filled to the share that has filed")
 	}
 	out, ok := sectionOf(body, `<details class="today-out">`, "</details>")
 	if !ok {
 		t.Fatal("the count does not open who is still out")
 	}
-	if !strings.Contains(out, `<summary><span class="num">5 of 6 in</span>`) {
+	if !strings.Contains(out, `<summary><span class="num">4 of 5 in</span>`) {
 		t.Error("the count is not printed beside the track")
 	}
-	if !strings.Contains(out, ">Lapsed<") {
+	if !strings.Contains(out, ">Normalb<") {
 		t.Error("the name is not inside the disclosure")
 	}
 	if strings.Contains(out, "benched=") || linkWithPartial.MatchString(body) {

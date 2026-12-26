@@ -858,6 +858,12 @@ func TestBrowserTodaysTwoListsShareARhythm(t *testing.T) {
 // Nothing that reads the markup can see that.
 func TestBrowserOpeningTheMissingListLeavesTheHeadlineStill(t *testing.T) {
 	site := newSite(t)
+	// Somebody the day is still waiting for: one of the regulars has not
+	// posted. The seeded player with nothing recent is away, not missing.
+	if _, err := site.srv.db.Exec(`DELETE FROM results WHERE puzzle_no = ? AND player_id = (SELECT id FROM players WHERE slug = 'normalb')`,
+		wordle.PuzzleForDate(time.Now())); err != nil {
+		t.Fatalf("remove a result: %v", err)
+	}
 	p := site.open(newBrowser(t), desktopWidth)
 	p.Navigate(site.base + "/today")
 

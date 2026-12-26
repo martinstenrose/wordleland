@@ -111,8 +111,10 @@ func TestEditModeListsEveryoneForAnAdmin(t *testing.T) {
 		`href="` + dayPath(n, "?edit=harda") + `#row-harda"`,
 		`href="` + dayPath(n, "?edit=harda&amp;confirm=remove") + `#row-harda"`,
 		`href="` + dayPath(n, "?edit=harda&amp;add=grid") + `#row-harda"`,
-		// Somebody without: add one.
+		// Somebody without: add one. That goes for a player who has been
+		// away too, whom nobody was waiting for.
 		`href="` + dayPath(n, "?edit=nova") + `#row-nova"`,
+		`href="` + dayPath(n, "?edit=lapsed") + `#row-lapsed"`,
 		// And the way out.
 		`href="` + dayPath(n, "") + `"`,
 	} {
@@ -177,13 +179,18 @@ func TestAdminAddsAResultByPastingAShare(t *testing.T) {
 	srv, admin, cookie, nova := dayFixture(t)
 	n := currentPuzzle() - 2
 
+	if _, err := store.CreatePlayer(context.Background(), srv.db, store.AdminActor(admin.ID), "Olle", "olle"); err != nil {
+		t.Fatalf("CreatePlayer: %v", err)
+	}
+
 	form := url.Values{"way": {wayPaste}, "share": {shareText(n, "3/6*", rowMiss, rowNear, rowWin)}}
 	rec := postDay(t, srv, dayPath(n, "/nova"), form, cookie)
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("POST = %d, want a redirect; body: %s", rec.Code, rec.Body.String())
 	}
-	// Lapsed is the next row with nothing in it, and opens by itself.
-	want := dayPath(n, "?edit=lapsed&notice=added&who=nova")
+	// Olle is the next row somebody was expected in, and opens by itself.
+	// Lapsed has nothing either, but has been away for months.
+	want := dayPath(n, "?edit=olle&notice=added&who=nova")
 	if got := rec.Header().Get("Location"); got != want {
 		t.Fatalf("redirected to %q, want %q", got, want)
 	}
@@ -203,13 +210,13 @@ func TestAdminAddsAResultByPastingAShare(t *testing.T) {
 	}
 
 	body := fetchAs(t, srv, want, cookie).Body.String()
-	if !strings.Contains(body, "Added 3/6* for Nova") || !strings.Contains(body, "Lapsed is next.") {
+	if !strings.Contains(body, "Added 3/6* for Nova") || !strings.Contains(body, "Olle is next.") {
 		t.Error("the page that comes back does not say what was filed and whose row is next")
 	}
 	if !strings.Contains(body, `class="day-row lit" id="row-nova"`) {
 		t.Error("the row just filed is not marked")
 	}
-	if !strings.Contains(body, `action="`+dayPath(n, "/lapsed")+`"`) {
+	if !strings.Contains(body, `action="`+dayPath(n, "/olle")+`"`) {
 		t.Error("the next empty row did not open")
 	}
 }

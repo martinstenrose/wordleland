@@ -46,10 +46,17 @@ type Today struct {
 	// rows arrive.
 	Filed []TodayEntry
 
-	// Missing lists active players with no result yet. Retired players are
-	// left out: they are not expected, so listing them as absent would be
-	// wrong every day forever.
+	// Missing lists the players expected today with no result yet: active,
+	// and seen within AwayAfter days. Retired players are left out: they
+	// are not expected, so listing them as absent would be wrong every day
+	// forever.
 	Missing []store.Player
+
+	// Away lists the active players nobody is waiting for: they have
+	// played, but not today and not in the AwayAfter days before it. They
+	// are still members — posting again is all it takes to be expected the
+	// next day.
+	Away []store.Player
 
 	// Best is the lowest solved score, nil when nobody has solved it yet —
 	// including when everyone who filed has failed. Where that score is
@@ -72,6 +79,23 @@ type Today struct {
 func (t Today) FiledCount() int { return len(t.Filed) }
 func (t Today) Expected() int   { return len(t.Filed) + len(t.Missing) }
 
+// AwayAfter is how many days without a result it takes before a player
+// stops being expected.
+//
+// A week is long enough that a missed day or a long weekend does not
+// count, and short enough that a holiday does not hold the group up for
+// most of it. Before this, a player on one was counted as missing every
+// day of it — the day never closed early, and the Today page
+// listed them as still to play — until an admin retired them by hand and
+// un-retired them on their return. Retiring is for somebody who has left;
+// this is for somebody who is merely not here, and it needs no one to
+// notice in either direction.
+//
+// It applies to somebody who has played and stopped. A player with no
+// result at all yet is expected: they were added because they are about to
+// post, and there is no absence to measure.
+const AwayAfter = 7
+
 // ComputeToday reduces the history to the current puzzle.
 //
 // It reads the unfiltered history on purpose. Today is a factual question —
@@ -79,9 +103,21 @@ func (t Today) Expected() int   { return len(t.Filed) + len(t.Missing) }
 // report a player as missing on a day they actually played.
 func ComputeToday(players []store.Player, results []store.BoardResult, currentPuzzle int) Today {
 	byPlayer := make(map[int64]store.BoardResult, len(players))
+	// recent is who filed in the AwayAfter days before this one. Only
+	// before: a result from after the day says nothing about who was
+	// expected on it, and this is asked of past days too.
+	// played is who had filed anything at all by then.
+	recent := make(map[int64]bool, len(players))
+	played := make(map[int64]bool, len(players))
 	for _, r := range results {
-		if r.PuzzleNo == currentPuzzle {
+		switch {
+		case r.PuzzleNo == currentPuzzle:
 			byPlayer[r.PlayerID] = r
+		case r.PuzzleNo < currentPuzzle:
+			played[r.PlayerID] = true
+			if r.PuzzleNo >= currentPuzzle-AwayAfter {
+				recent[r.PlayerID] = true
+			}
 		}
 	}
 
@@ -89,8 +125,12 @@ func ComputeToday(players []store.Player, results []store.BoardResult, currentPu
 	for _, p := range players {
 		r, filed := byPlayer[p.ID]
 		if !filed {
-			if p.Active {
+			switch {
+			case !p.Active:
+			case recent[p.ID] || !played[p.ID]:
 				today.Missing = append(today.Missing, p)
+			default:
+				today.Away = append(today.Away, p)
 			}
 			continue
 		}
@@ -118,6 +158,9 @@ func ComputeToday(players []store.Player, results []store.BoardResult, currentPu
 	})
 	sort.Slice(today.Missing, func(i, j int) bool {
 		return today.Missing[i].Name < today.Missing[j].Name
+	})
+	sort.Slice(today.Away, func(i, j int) bool {
+		return today.Away[i].Name < today.Away[j].Name
 	})
 
 	if len(today.Filed) > 0 && today.Filed[0].Solved {
