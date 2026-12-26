@@ -2832,6 +2832,8 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 .activity-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--color-surface-raised); }
 .activity-id { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .activity-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity-puzzle { color: var(--color-accent); text-decoration: none; }
+.activity-puzzle:hover { text-decoration: underline; }
 .activity-detail { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .activity-by { display: flex; align-items: center; gap: 4px; max-width: 200px; font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .activity-by .sym { flex: none; }
@@ -3839,6 +3841,124 @@ a.roster-row:hover { background: var(--glass-hover); }
 }
 a.head-step:hover { background: var(--color-surface-raised); }
 .head-step.off { opacity: .35; }
+
+/* ---- A day's results, open for editing ---------------------------------
+   The Puzzle page's edit mode: a row per player with what can be done to
+   it, one row open at a time on a form or a question. See
+   puzzle_results.go. */
+.day-rows { margin: 0; padding: 0; list-style: none; }
+.day-row { border-top: 1px solid var(--color-sep); scroll-margin-top: 96px; }
+.day-row:first-child { border-top: 0; }
+.day-row.open { background: var(--color-rail); }
+.day-row.lit { background: var(--color-tint); }
+/* The squares are the last column and keep their width when there are
+   none, so the rows line up whatever each one offers. */
+.day-line {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  gap: 12px; align-items: center; min-height: 54px; padding: 8px 18px;
+}
+.day-line .puzzle-grid { order: 1; width: 39px; }
+.day-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.day-name { font-size: 15px; font-weight: 600; }
+.day-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 12px; line-height: 1.45; color: var(--color-muted); }
+.day-src { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* Text on the highlight keeps its contrast in the dark theme. */
+.day-row.lit .day-sub, .entry-side.new .entry-kick, .entry-side.new .day-sub { color: var(--color-text-80); }
+.day-acts { display: flex; gap: 4px; }
+.day-act {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 8px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; color: var(--color-text); text-decoration: none; white-space: nowrap;
+}
+.day-act:hover { background: var(--glass-hover); }
+.day-act.danger { color: var(--color-danger); }
+.day-acts .day-add { height: 32px; padding: 0 12px 0 9px; border-radius: 16px; }
+.day-open { max-width: 600px; padding: 2px 18px 16px; }
+.day-next {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0;
+  padding: 8px 12px; border-radius: 14px; background: var(--color-surface-raised); font-size: 13px;
+}
+.day-gap {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 12px 0 8px;
+  border: 1px dashed var(--color-text-25); border-radius: 15px; background: var(--color-surface);
+  font-size: 12px; font-weight: 600; color: var(--color-text); text-decoration: none; white-space: nowrap;
+}
+.day-gap:hover { border-color: var(--color-accent); color: var(--color-accent); }
+
+/* What an open row holds. */
+.entry { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.entry .note.error, .entry .setup-warn { max-width: 460px; margin: 0; padding: 10px 12px; }
+.entry .danger-box { padding: 10px 12px; border-radius: 12px; }
+.entry .danger-box-text { font-size: 13px; }
+.entry-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.entry-label { display: block; padding: 0; font-size: 13px; font-weight: 700; }
+.entry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Paste or by hand: two links drawn as one control. */
+.entry-ways { display: flex; align-self: flex-start; padding: 2px; border-radius: 10px; background: var(--color-track); }
+.entry-way {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; color: var(--color-muted); text-decoration: none; white-space: nowrap;
+}
+.entry-way.on { background: var(--color-seg); color: var(--color-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* The share box. A share's squares come from whichever emoji font the
+   device has, named here so the four of them are one width and the
+   columns line up as they do in the message they were copied from. */
+@font-face {
+  font-family: "Share Squares";
+  src: local("Apple Color Emoji"), local("AppleColorEmoji"), local("Segoe UI Emoji"), local("Noto Color Emoji");
+  unicode-range: U+2B1B-2B1C, U+1F7E8-1F7E9;
+}
+.entry-text {
+  width: 100%; max-width: 360px; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text);
+  font: inherit; font-family: "Share Squares", var(--font-body); font-size: 14px; line-height: 1.35; letter-spacing: 0; resize: vertical;
+}
+.entry-text:focus-visible { outline: 2px solid var(--color-accent-50); outline-offset: 1px; }
+.entry-text.bad { border-color: var(--color-danger); }
+/* The score, as the tiles it will be drawn with: a radio under each. */
+.entry-scores { display: grid; grid-template-columns: repeat(7, 32px); gap: 4px; }
+.entry-score {
+  position: relative; display: grid; place-items: center; height: 32px; border-radius: 7px;
+  border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text);
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.entry-score input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.entry-score:has(input:checked) { border-color: transparent; box-shadow: 0 0 0 1.5px var(--color-surface), 0 0 0 3px var(--color-text); }
+.entry-score:has(input:focus-visible) { outline: 2px solid var(--color-accent-50); outline-offset: 5px; }
+.entry-score.s1:has(:checked), .entry-score.s2:has(:checked) { background: var(--score-2); color: var(--score-ink); }
+.entry-score.s3:has(:checked) { background: var(--score-3); color: var(--score-3-ink); }
+.entry-score.s4:has(:checked) { background: var(--score-4); color: var(--score-ink-alt); }
+.entry-score.s5:has(:checked) { background: var(--score-5); color: var(--score-ink-alt); }
+.entry-score.s6:has(:checked) { background: var(--score-6); color: var(--score-ink-alt); }
+.entry-score.s7:has(:checked) { background: var(--score-x); color: var(--score-x-ink); }
+.entry-check { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; cursor: pointer; }
+.entry-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-accent); }
+/* A question: what is there now beside what would replace it, or a share
+   as it was read. */
+.entry-note { margin: 0; font-size: 13px; line-height: 1.5; }
+.entry-note.small { color: var(--color-muted); }
+.entry-swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 8px; max-width: 460px; }
+.entry-swap > .sym { align-self: center; color: var(--color-muted); }
+.entry-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; }
+.entry-side.new { border-color: var(--color-accent-60); background: var(--color-tint); }
+.entry-kick { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.entry-result { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.cell.entry-tile { flex: none; width: 32px; height: 32px; border-radius: 7px; font-size: 14px; font-weight: 700; }
+.entry-read { display: flex; align-items: center; gap: 12px; max-width: 460px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; }
+.entry-read .pattern { margin-left: auto; }
+@media (max-width: 860px) {
+  /* An action is its glyph; its name stays for a screen reader. */
+  .day-act-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .day-line { gap: 10px; padding: 7px 14px; }
+  .day-acts { gap: 0; }
+  .day-act { position: relative; justify-content: center; width: 40px; min-height: 40px; padding: 0; }
+  .day-acts .day-add { position: relative; flex: none; width: 36px; height: 36px; margin-right: 6px; padding: 0; border-radius: 18px; }
+  .day-open { padding: 2px 14px 14px; }
+  .day-gap { min-height: 36px; }
+  .entry-way { position: relative; width: 52px; min-height: 36px; padding: 0; }
+  .entry-text { max-width: none; font-size: 16px; }
+  .entry-scores { grid-template-columns: repeat(7, 38px); gap: 5px; }
+  .entry-score { height: 36px; border-radius: 8px; }
+}
 
 /* A line of context between the head and the cards. */
 .page-note {

@@ -18,7 +18,7 @@
           <span class="activity-icon">{{symbol .Icon 17}}</span>
           <span class="activity-id">
             <span class="activity-title">{{.Title}}</span>
-            {{with .Detail}}<span class="activity-detail">{{.}}</span>{{end}}
+            {{if or .Detail .Puzzle}}<span class="activity-detail">{{.Detail}}{{if .Puzzle}} · {{if .PuzzleHref}}<a class="activity-puzzle" href="{{.PuzzleHref}}">{{.Puzzle}}</a>{{else}}{{.Puzzle}}{{end}}{{end}}{{if .After}} · {{.After}}{{end}}</span>{{end}}
           </span>
           <span class="activity-by">{{symbol .ActorIcon 15}}{{.Actor}}</span>
           <span class="activity-clock num">{{.Clock}}</span>

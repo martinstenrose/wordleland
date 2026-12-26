@@ -308,6 +308,9 @@ func (s *Server) diagStats(r *http.Request, t translator, f store.Freshness, now
 	puzzle := diagStat{Icon: "tag", Label: t.T("diag.latestPuzzle"), Value: t.T("diag.none")}
 	if f.LatestPuzzle > 0 {
 		puzzle.Value = t.T("player.puzzle", t.Puzzle(f.LatestPuzzle))
+		// The day's results are corrected on the day's page, and this is
+		// the screen an outage is noticed on.
+		puzzle.Href, puzzle.Link = dayHref(f.LatestPuzzle, ""), t.T("results.edit")
 		if _, players, results, _, err := s.boardData(r); err == nil {
 			day := stats.ComputeToday(players, results, f.LatestPuzzle)
 			puzzle.Sub = t.T("diag.stat.soFar", day.FiledCount(), day.Expected())

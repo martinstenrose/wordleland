@@ -152,6 +152,12 @@ type adminPlayerPanel struct {
 	SlugBase string
 	Form     adminPlayerForm
 
+	// Results points at where this player's results are changed: the page
+	// of the day each belongs to. Title says how many of the last two
+	// weeks are missing, and Href leads to the newest of them, open on
+	// this player's row — or to today's page when nothing is.
+	Results struct{ Title, Href, Link string }
+
 	// Senders are the Signal identities whose results land on this player.
 	Senders []store.ClaimedIdentity
 
@@ -310,6 +316,15 @@ func (s *Server) adminPlayersFor(w http.ResponseWriter, r *http.Request, chosen 
 		panel, err := s.adminPanel(r, chosen, games, figures, byID)
 		if err != nil {
 			return adminPlayersPage{}, err
+		}
+		gaps := gapsFor(results, panel.ID, board.CurrentPuzzle)
+		panel.Results.Title = t.T("admin.results.none", gapWindow)
+		panel.Results.Href = dayHref(board.CurrentPuzzle, panel.Slug)
+		panel.Results.Link = t.T("admin.results.today")
+		if len(gaps) > 0 {
+			panel.Results.Title = t.T("admin.results.missing", len(gaps), gapWindow)
+			panel.Results.Href = dayHref(gaps[0], panel.Slug)
+			panel.Results.Link = t.T("admin.results.gap")
 		}
 		page.Selected = panel
 	}

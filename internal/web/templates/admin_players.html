@@ -211,6 +211,21 @@
         {{end}}
       </div>
 
+      {{/* No form for results here: a result belongs to a day, and is
+           added, corrected and removed on that day's page. This is the way
+           there from the player. */}}
+      <div class="editor-section">
+        <span class="field-label">{{$.T.T "admin.results.label"}}</span>
+        <div class="editor-box raised">
+          {{symbol "scoreboard" 19}}
+          <span class="editor-box-text">
+            <span class="editor-box-title">{{.Results.Title}}</span>
+            <span class="editor-box-sub">{{$.T.T "admin.results.sub"}}</span>
+          </span>
+          <a class="btn secondary small" href="{{.Results.Href}}#row-{{.Slug}}">{{.Results.Link}}</a>
+        </div>
+      </div>
+
       <div class="actions editor-actions">
         <button class="btn" type="submit" form="player-form">{{$.T.T "admin.save"}}</button>
         <a class="btn secondary" href="/admin/players">{{$.T.T "admin.cancel"}}</a>

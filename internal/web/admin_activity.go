@@ -27,12 +27,16 @@ type activityRow struct {
 	// As the design draws a row: a glyph for its kind, what happened and
 	// to whom on two lines, who did it with a glyph for what they are, and
 	// the clock time. Opened, it shows the stored detail as it was written.
-	Icon      string
-	Title     string
-	Detail    string
-	ActorIcon string
-	Clock     string
-	JSON      string
+	Icon   string
+	Title  string
+	Detail string
+	// Puzzle and PuzzleHref name the day a result row is about, a link to
+	// that day open for editing: the log is where a wrong score is
+	// noticed. After is what follows it on the line, the score.
+	Puzzle, PuzzleHref, After string
+	ActorIcon                 string
+	Clock                     string
+	JSON                      string
 }
 
 // activityDay is the rows of one day, under its name.
@@ -218,11 +222,14 @@ func (s *Server) activityRowFor(e store.Event, t translator) activityRow {
 	if e.Kind == store.ActivityResults {
 		if puzzle, ok := detailNumber(detail, "puzzle_no"); ok {
 			row.Text += " · " + t.T("player.puzzle", t.Puzzle(puzzle))
-			row.Detail += " · " + t.T("player.puzzle", t.Puzzle(puzzle))
+			row.Puzzle = t.T("player.puzzle", t.Puzzle(puzzle))
+			// Only a day the page exists for: a number from before the
+			// game, or after today, has none.
+			if puzzle >= 1 && puzzle <= wordle.PuzzleForDate(time.Now()) {
+				row.PuzzleHref = dayHref(puzzle, "")
+			}
 		}
-		if line := scorelineFrom(detail); line != "" {
-			row.Detail += " · " + line
-		}
+		row.After = scorelineFrom(detail)
 	}
 	return row
 }

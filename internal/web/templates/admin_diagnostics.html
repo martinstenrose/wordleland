@@ -18,7 +18,7 @@
       <p class="diag-stat-label">{{symbol .Icon 18}}<span>{{.Label}}</span></p>
       <p class="diag-stat-value num{{with .Tone}} {{.}}{{end}}">{{.Value}}</p>
       {{with .Sub}}<p class="diag-stat-sub">{{.}}</p>{{end}}
-      {{with .Href}}<a class="diag-stat-link" href="{{.}}">{{$.T.T "diag.stat.review"}} ›</a>{{end}}
+      {{if .Href}}<a class="diag-stat-link" href="{{.Href}}">{{.Link}} ›</a>{{end}}
     </section>
   {{end}}
 </div>
