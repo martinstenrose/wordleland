@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"text/tabwriter"
 	"time"
 
 	"github.com/martinstenrose/wordleland/internal/i18n"
@@ -46,26 +45,44 @@ func activityList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(events) == 0 {
-		fmt.Fprintln(e.out, "No activity.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "ID\tWHEN\tKIND\tACTION\tACTOR\tSUBJECT")
+	records := make([]activityRecord, 0, len(events))
+	t := table{
+		columns: []string{"ID", "WHEN", "KIND", "ACTION", "ACTOR", "SUBJECT"},
+		empty:   "No activity.",
+	}
 	for _, ev := range events {
-		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%s\t%s\n",
-			ev.ID, absoluteTime(ev.At), ev.Kind, ev.Action, activityActor(ev), activitySubject(ev))
+		t.rows = append(t.rows, []string{
+			strconv.FormatInt(ev.ID, 10), absoluteTime(ev.At), ev.Kind, ev.Action,
+			activityActor(ev), activitySubject(ev),
+		})
+		records = append(records, newActivityRecord(ev))
 	}
-	if err := w.Flush(); err != nil {
-		return err
-	}
-
 	if len(events) < total {
-		fmt.Fprintf(e.out, "\nShowing %d of %d. Raise --limit or narrow --kind to see more.\n",
+		t.note = fmt.Sprintf("Showing %d of %d. Raise --limit or narrow --kind to see more.",
 			len(events), total)
 	}
-	return nil
+	return e.printList(t, records)
+}
+
+// activityRecord is an event for --json.
+type activityRecord struct {
+	ID          int64      `json:"id"`
+	At          *time.Time `json:"at"`
+	Kind        string     `json:"kind"`
+	Action      string     `json:"action"`
+	ActorKind   string     `json:"actor_kind"`
+	Actor       string     `json:"actor"`
+	SubjectType *string    `json:"subject_type"`
+	SubjectID   *int64     `json:"subject_id"`
+	SubjectSlug *string    `json:"subject_slug"`
+}
+
+func newActivityRecord(ev store.Event) activityRecord {
+	return activityRecord{
+		ev.ID, jsonTime(ev.At), ev.Kind, ev.Action, ev.ActorKind, activityActor(ev),
+		orNull(ev.SubjectType), ev.SubjectID, orNull(ev.SubjectSlug),
+	}
 }
 
 func activityShow(e *env, args []string) error {
@@ -84,6 +101,13 @@ func activityShow(e *env, args []string) error {
 	}
 	if err != nil {
 		return err
+	}
+
+	if e.json {
+		return e.printJSON(struct {
+			activityRecord
+			Detail any `json:"detail"`
+		}{newActivityRecord(ev), detailValue(ev.Detail)})
 	}
 
 	fmt.Fprintf(e.out, "ID:      %d\n", ev.ID)
@@ -137,6 +161,18 @@ func activitySubject(ev store.Event) string {
 // against a Signal timestamp without guessing which zone either is in.
 func absoluteTime(at time.Time) string {
 	return i18n.Timestamp(at)
+}
+
+// detailValue is the stored detail for --json: the document itself, or the
+// text it is when it will not parse, for the reason indentJSON gives.
+func detailValue(raw string) any {
+	switch {
+	case raw == "":
+		return nil
+	case json.Valid([]byte(raw)):
+		return json.RawMessage(raw)
+	}
+	return raw
 }
 
 // indentJSON pretty-prints the stored detail, leaving it untouched when it

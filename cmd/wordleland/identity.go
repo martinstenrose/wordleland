@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
-	"text/tabwriter"
+	"strconv"
 	"time"
 
 	"github.com/martinstenrose/wordleland/internal/store"
@@ -30,24 +30,33 @@ func identityPending(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(senders) == 0 {
-		fmt.Fprintln(e.out, "No unclaimed senders.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "SOURCE\tEXTERNAL ID\tSEEN AS\tHELD\tFIRST\tLAST")
+	type record struct {
+		Source     string     `json:"source"`
+		ExternalID string     `json:"external_id"`
+		SeenAs     *string    `json:"seen_as"`
+		Held       int        `json:"held"`
+		FirstSeen  *time.Time `json:"first_seen"`
+		LastSeen   *time.Time `json:"last_seen"`
+	}
+	records := make([]record, 0, len(senders))
+	t := table{
+		columns: []string{"SOURCE", "EXTERNAL ID", "SEEN AS", "HELD", "FIRST", "LAST"},
+		empty:   "No unclaimed senders.",
+		note:    "Claim one with: wordleland identity claim --player <slug> --source <source> --external-id <id>",
+	}
 	for _, s := range senders {
-		fmt.Fprintf(w, "%s\t%s\t%s\t%d\t%s\t%s\n",
-			s.Source, s.ExternalID, orDash(s.DisplayHint), s.Count,
+		t.rows = append(t.rows, []string{
+			s.Source, s.ExternalID, orDash(s.DisplayHint), strconv.Itoa(s.Count),
 			s.FirstSeen.Local().Format(time.DateOnly),
-			s.LastSeen.Local().Format(time.DateOnly))
+			s.LastSeen.Local().Format(time.DateOnly),
+		})
+		records = append(records, record{
+			s.Source, s.ExternalID, orNull(s.DisplayHint), s.Count,
+			jsonTime(s.FirstSeen), jsonTime(s.LastSeen),
+		})
 	}
-	if err := w.Flush(); err != nil {
-		return err
-	}
-	fmt.Fprintln(e.out, "\nClaim one with: wordleland identity claim --player <slug> --source <source> --external-id <id>")
-	return nil
+	return e.printList(t, records)
 }
 
 func orDash(s string) string {
@@ -189,17 +198,23 @@ func identityList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(claimed) == 0 {
-		fmt.Fprintln(e.out, "No claimed identities.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "SOURCE\tEXTERNAL ID\tSEEN AS\tPLAYER")
-	for _, c := range claimed {
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", c.Source, c.ExternalID, orDash(c.DisplayHint), c.PlayerSlug)
+	type record struct {
+		Source     string  `json:"source"`
+		ExternalID string  `json:"external_id"`
+		SeenAs     *string `json:"seen_as"`
+		Player     string  `json:"player"`
 	}
-	return w.Flush()
+	records := make([]record, 0, len(claimed))
+	t := table{
+		columns: []string{"SOURCE", "EXTERNAL ID", "SEEN AS", "PLAYER"},
+		empty:   "No claimed identities.",
+	}
+	for _, c := range claimed {
+		t.rows = append(t.rows, []string{c.Source, c.ExternalID, orDash(c.DisplayHint), c.PlayerSlug})
+		records = append(records, record{c.Source, c.ExternalID, orNull(c.DisplayHint), c.PlayerSlug})
+	}
+	return e.printList(t, records)
 }
 
 func identityReassign(e *env, args []string) error {

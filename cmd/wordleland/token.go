@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"text/tabwriter"
+	"strconv"
 	"time"
 
 	"github.com/martinstenrose/wordleland/internal/i18n"
@@ -66,26 +66,36 @@ func tokenList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(tokens) == 0 {
-		fmt.Fprintln(e.out, "No tokens.")
-		return nil
-	}
 
-	w := tabwriter.NewWriter(e.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "ID\tLABEL\tSTATUS")
+	type record struct {
+		ID    int64  `json:"id"`
+		Label string `json:"label"`
+		// Status is active, expired or revoked. A token that will expire
+		// is active until it does.
+		Status    string     `json:"status"`
+		ExpiresAt *time.Time `json:"expires_at"`
+		RevokedAt *time.Time `json:"revoked_at"`
+	}
+	records := make([]record, 0, len(tokens))
+	list := table{columns: []string{"ID", "LABEL", "STATUS"}, empty: "No tokens."}
 	for _, t := range tokens {
-		status := "active"
+		state, status := "active", "active"
 		switch {
 		case t.RevokedAt != nil:
+			state = "revoked"
 			status = "revoked " + t.RevokedAt.Local().Format(time.DateOnly)
 		case t.ExpiresAt != nil && time.Now().After(*t.ExpiresAt):
+			state = "expired"
 			status = "expired " + t.ExpiresAt.Local().Format(time.DateOnly)
 		case t.ExpiresAt != nil:
 			status = "expires " + t.ExpiresAt.Local().Format(time.DateOnly)
 		}
-		fmt.Fprintf(w, "%d\t%s\t%s\n", t.ID, t.Label, status)
+		list.rows = append(list.rows, []string{strconv.FormatInt(t.ID, 10), t.Label, status})
+		records = append(records, record{
+			t.ID, t.Label, state, jsonTimePtr(t.ExpiresAt), jsonTimePtr(t.RevokedAt),
+		})
 	}
-	return w.Flush()
+	return e.printList(list, records)
 }
 
 func tokenRevoke(e *env, args []string) error {

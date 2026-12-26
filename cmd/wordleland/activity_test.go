@@ -54,8 +54,8 @@ func TestActivityShowPrintsDetail(t *testing.T) {
 	c.mustRun("", "--as", "admin@example.tld", "player", "add", "--name", "Martin")
 
 	list := c.mustRun("", "activity", "list", "--kind", "players")
-	lines := strings.Split(strings.TrimSpace(list), "\n")
-	id := strings.Fields(lines[len(lines)-1])[0]
+	// Below the header's three lines, inside the border.
+	id := strings.Fields(strings.Split(list, "\n")[3])[1]
 
 	out := c.mustRun("", "activity", "show", "--id", id)
 	if !strings.Contains(out, "player.created") {

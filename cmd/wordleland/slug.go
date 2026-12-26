@@ -25,6 +25,11 @@ func slugShow(e *env, args []string) error {
 	if err != nil {
 		return describeMissingSettings(err)
 	}
+	if e.json {
+		return e.printJSON(struct {
+			URL string `json:"url"`
+		}{shareURL(slug)})
+	}
 	fmt.Fprintln(e.out, shareURL(slug))
 	return nil
 }
