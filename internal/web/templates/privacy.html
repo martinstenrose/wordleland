@@ -3,6 +3,18 @@
 {{/* What this installation keeps and why: the page head with the intro as
      its line, then a card of five questions, each a glyph and a heading
      beside its answer on a wide window, above it on a phone. */}}
+{{if eq .Frame "auth"}}
+{{/* Signed out: one card in the sign-in frame, with its own heading and a
+     way back, since that frame has no bar to carry either. */}}
+<article class="privacy-doc">
+  <header>
+    <a class="privacy-back" href="/">{{symbol "chevron_left" 18}}{{.T.T "privacy.back"}}</a>
+    <h1>{{.T.T "privacy.title"}}</h1>
+    <p>{{.T.T "privacy.intro"}}</p>
+  </header>
+  {{template "privacy-rows" .}}
+</article>
+{{else}}
 <header class="page-head">
   <div class="page-head-id">
     <p class="page-eyebrow">{{.T.T "app.name"}}</p>
@@ -12,6 +24,12 @@
 </header>
 
 <section class="card privacy-card">
+  {{template "privacy-rows" .}}
+</section>
+{{end}}
+{{end}}
+
+{{define "privacy-rows"}}
   <div class="privacy-row">
     <h2 class="privacy-q"><span class="privacy-icon">{{symbol "database" 18}}</span>{{.T.T "privacy.stored.heading"}}</h2>
     <p>{{.T.T "privacy.stored.body"}}</p>
@@ -32,5 +50,4 @@
     <h2 class="privacy-q"><span class="privacy-icon">{{symbol "logout" 18}}</span>{{.T.T "privacy.removal.heading"}}</h2>
     <p>{{.T.T "privacy.removal.body"}}</p>
   </div>
-</section>
 {{end}}

@@ -3062,6 +3062,39 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
   .privacy-card.card > .privacy-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 18px; }
 }
 
+/* Signed out: the notice as the one card of the sign-in frame. Wider than
+   the sign-in card, because it is prose to read rather than a form to fill
+   in, and with its own heading, because that frame has no bar. */
+.privacy-doc {
+  width: 100%; max-width: 980px; overflow: hidden;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: 28px; box-shadow: 0 24px 60px rgba(60, 40, 20, .14);
+}
+.privacy-doc > header { display: flex; flex-direction: column; gap: 8px; padding: 36px 40px 26px; }
+.privacy-doc h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.privacy-doc > header p { margin: 0; max-width: 600px; font-size: 15px; line-height: 1.5; color: var(--color-muted); }
+.privacy-back {
+  display: inline-flex; align-items: center; gap: 2px; align-self: flex-start;
+  min-height: 36px; margin-left: -5px;
+  font-size: 13px; font-weight: 600; color: var(--color-accent); text-decoration: none;
+}
+.privacy-doc > .privacy-row {
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start;
+  padding: 20px 40px; border-top: 1px solid var(--color-sep);
+}
+.privacy-doc > .privacy-row p { padding-top: 4px; }
+@media (max-width: 860px) {
+  .privacy-doc { border-radius: 26px; }
+  .privacy-doc > header { padding: 20px; }
+  .privacy-doc h1 { font-size: 26px; }
+  .privacy-doc > .privacy-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 20px; }
+}
+/* The sign-in frame lifts its card clear of the tiles on a phone; a page of
+   prose starts higher, or the first screen is mostly tiles. */
+@media (max-width: 720px) {
+  .auth-frame > main:has(> .privacy-doc) { padding-top: 56px; }
+}
+
 /* ---- The pill row --------------------------------------------------------
 
    The siblings of the page the head names — a player among the roster, a

@@ -9,9 +9,11 @@ import (
 	"github.com/martinstenrose/wordleland/internal/store"
 )
 
-// A stranger reaching /privacy must not be offered the view pills: with no
-// prefix they point at "/today" and friends, which need a session and would
-// just bounce back to login.
+// A stranger reaching /privacy gets it in the frame they came from: the
+// sign-in page's, with no bar. The application's bar had nothing for them —
+// every view in it needs a session and bounces back to login — so what it
+// drew was a wordmark, a sign-in button, and on a wide window the page's
+// name a second time beside the logo.
 func TestPrivacyPageForAStranger(t *testing.T) {
 	t.Parallel()
 
@@ -19,20 +21,24 @@ func TestPrivacyPageForAStranger(t *testing.T) {
 	seedBoard(t, srv)
 
 	body := fetchAs(t, srv, "/privacy", nil).Body.String()
-	if strings.Contains(body, `class="views-mobile"`) || strings.Contains(body, `class="pill`) {
-		t.Error("an anonymous visitor is offered a view pill that needs a session")
+	if !strings.Contains(body, `class="auth-frame"`) {
+		t.Fatal("an anonymous visitor does not get the sign-in frame")
+	}
+	if strings.Contains(body, `class="topbar`) || strings.Contains(body, `class="bar-home"`) {
+		t.Error("an anonymous visitor is shown the application's bar")
 	}
 	if strings.Contains(body, `href="/today"`) {
 		t.Error("an anonymous visitor is linked to Today, which requires a session")
 	}
-	if !strings.Contains(body, `<a class="bar-home" href="/"`) {
-		t.Error("the anonymous brand link does not lead directly to sign-in")
-	}
-	if !strings.Contains(body, `<a class="btn account-signin" href="/">`) {
-		t.Error("no sign-in button for an anonymous visitor")
+	if !strings.Contains(body, `<a class="privacy-back" href="/">`) {
+		t.Error("no way back to sign-in for an anonymous visitor")
 	}
 	if strings.Contains(body, `action="/logout"`) {
 		t.Error("an anonymous visitor is offered the account menu")
+	}
+	// The text is the same one a member reads.
+	if !strings.Contains(body, `class="privacy-row"`) || strings.Count(body, `class="privacy-q"`) != 5 {
+		t.Error("the signed-out notice does not carry the five questions")
 	}
 }
 
