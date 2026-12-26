@@ -30,7 +30,7 @@ const shortCommit = 7
 // String identifies the build in one line.
 //
 // The commit is the load-bearing half. A released build says "0.3.0",
-// which is meaningful on its own, but the rolling tag says "testing" —
+// which is meaningful on its own, but the rolling tag says "main" —
 // which names a moving target and identifies nothing without the hash
 // beside it.
 func String() string {
