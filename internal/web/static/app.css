@@ -3884,6 +3884,20 @@ a.head-step:hover { background: var(--color-surface-raised); }
 }
 .day-gap:hover { border-color: var(--color-accent); color: var(--color-accent); }
 
+/* A player's own row on the plain page: the same row with room for one
+   action before the squares, and the form under it when it is open. */
+.puzzle-row.own { grid-template-columns: 24px 32px minmax(0, 1fr) auto 39px; scroll-margin-top: 96px; }
+.puzzle-row.own.open { background: var(--color-rail); }
+.puzzle-row.own.lit { background: var(--color-tint); }
+.puzzle-row.own.lit .puzzle-sub, .puzzle-row.own.lit .puzzle-rank { color: var(--color-text-80); }
+.puzzle-row.own > .day-open { grid-column: 1 / -1; padding: 2px 0 6px; }
+.day-locked { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+@media (max-width: 860px) {
+  .puzzle-row.own { grid-template-columns: 18px 30px minmax(0, 1fr) auto 39px; gap: 10px; }
+  .puzzle-row.own .puzzle-sub { white-space: normal; }
+  .day-locked { justify-content: center; width: 40px; min-height: 40px; }
+}
+
 /* What an open row holds. */
 .entry { display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .entry .note.error, .entry .setup-warn { max-width: 460px; margin: 0; padding: 10px 12px; }

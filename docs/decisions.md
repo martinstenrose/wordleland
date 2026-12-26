@@ -1701,24 +1701,37 @@ undo: the log keeps what was there, and putting it back is entering it
 again. As with `results unset`, a result the bridge delivers for that day
 afterwards is accepted.
 
+**A player enters their own results, and the linked login is what grants
+it.** An account linked to a player may add and correct that player's
+results and nobody else's, from their own row on the day's page.
+`players.user_id` already says who that is, is already managed on the admin
+screen, and is described there as meaning exactly that; there was a
+`user_permissions` table for it, dropped in 0007 because it decided
+nothing. A login nobody plays as has no row, and an admin who also plays
+uses the edit mode.
+
+Three lines are drawn around it, all held in `ingest.Enter` so no route can
+forget one:
+
+- *Any day, not only recent ones.* A limit of a week was drawn and
+  dropped. What it stood in for was somebody noticing, and an admin is told
+  of every result a player enters or changes — see *The bell* — while
+  everyone is shown "edited" on a score that was changed.
+- *A player cannot remove a result.* A removed bad day improves an average,
+  and unlike a changed score it leaves nothing on the page to show for it.
+- *What an admin entered is not the player's to change*, not even to give
+  it a grid: an admin's entry is a correction, and one the corrected can
+  quietly undo is not one. The row says "Entered by an admin" in place of a
+  control. That covers imported history too, which is entered as the admin
+  who ran the import — the wording says entered, not corrected, because for
+  those rows nothing was.
+
 A retired player with no result that day is not listed in the edit mode —
 listing everyone who ever played on every day would bury the group — so
 theirs is the command line's to add.
 
 ## Deliberately not built
 
-- **Self-report in the browser** — a player filing their own result, by form or
-  by pasting share text. `players.user_id` and the shared parser exist for it;
-  no route does it. Manual entry is the CLI's job. This is the largest thing
-  the original spec promised that v1 does not do.
-
-  When it is built, the linked login is what grants it: an account linked to a
-  player may add and edit that player's results and nobody else's. There was a
-  `user_permissions` table for this, dropped in 0007 — the board is not gated,
-  so its `view` capability decided nothing, and `players.user_id` already says
-  who may report, is already managed on the admin screen, and is already
-  described there as meaning exactly that. Per-capability control can come
-  back as its own migration if it is ever wanted, with a reader attached.
 - **Undo on the pending-results screen.** Undoing a discard is impossible once
   the rows are deleted, and undoing an assignment means un-replaying scores
   already on the board.

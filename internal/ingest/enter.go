@@ -17,8 +17,13 @@ type ExistsError struct{ Existing store.Result }
 
 func (e *ExistsError) Error() string { return "a result already exists for that puzzle" }
 
+// ErrNotTheirs is a player's entry refused because the result is not
+// theirs to enter or change: it is for another player, or an admin entered
+// what is there.
+var ErrNotTheirs = errors.New("that result is not the player's to change")
+
 // Enter files a result somebody typed in for a player they named: the
-// CLI's `results set` and the admin's form on the player editor.
+// CLI's `results set` and the forms on a day's page.
 //
 // It differs from Apply in the one way that matters. The row is stamped
 // with the acting user, which is what makes it win over anything automated
@@ -27,6 +32,12 @@ func (e *ExistsError) Error() string { return "a result already exists for that 
 // result is only overwritten when replace says so: without it the entry is
 // refused with an *ExistsError and nothing is written. The exception is an
 // entry that only adds a grid — see addsGridOnly.
+//
+// A player may enter for themselves and nobody else — the login linked to
+// the player is what grants it — and may not change a result an admin
+// entered: an admin's entry is a correction, and a correction the
+// corrected can quietly undo is not one. Both are refused with
+// ErrNotTheirs, here rather than in a handler, so no route can forget to.
 //
 // The sender and slug fields of sub are not read; the player is the one
 // given. Like any direct naming, it never reactivates a retired player.
@@ -54,21 +65,25 @@ func Enter(ctx context.Context, db *sql.DB, actor store.Actor,
 		Grid:     string(sub.Grid),
 	}
 
+	own := actor.Kind == store.ActorPlayer
+	if own && (player.UserID == nil || *player.UserID != *actor.UserID) {
+		return "", ErrNotTheirs
+	}
+
 	var outcome store.Outcome
 	err = store.InTx(ctx, db, func(tx *sql.Tx) error {
-		if !replace {
-			// Read inside the transaction the write happens in, so a result
-			// the bridge files in between is refused too rather than
-			// overwritten unseen.
-			existing, err := store.ResultFor(ctx, tx, sub.PuzzleNo, player.ID)
-			switch {
-			case err == nil && addsGridOnly(*existing, result):
-				// Falls through to the write.
-			case err == nil:
-				return &ExistsError{Existing: *existing}
-			case !errors.Is(err, store.ErrResultNotFound):
-				return err
-			}
+		// Read inside the transaction the write happens in, so a result
+		// the bridge files in between is refused too rather than
+		// overwritten unseen.
+		existing, err := store.ResultFor(ctx, tx, sub.PuzzleNo, player.ID)
+		switch {
+		case errors.Is(err, store.ErrResultNotFound):
+		case err != nil:
+			return err
+		case own && existing.EnteredBy != nil && *existing.EnteredBy != *actor.UserID:
+			return ErrNotTheirs
+		case !replace && !addsGridOnly(*existing, result):
+			return &ExistsError{Existing: *existing}
 		}
 
 		var previous *store.Result

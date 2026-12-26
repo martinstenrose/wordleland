@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,6 +40,10 @@ type puzzlePage struct {
 	// takes the place of Rows. See puzzle_results.go.
 	EditHref string
 	Edit     *dayEdit
+
+	// Toast is what the reader just did to their own result, and ToastHref
+	// the page without it.
+	Toast, ToastHref string
 }
 
 // puzzleRow is one player's result for the day.
@@ -53,6 +58,9 @@ type puzzleRow struct {
 	Sub       string
 	Direction string
 	Grid      string
+	// Own is set on the reader's own row, when they may enter their own
+	// results: what they can do to it. See puzzle_results.go.
+	Own *ownRow
 	// Edited says somebody changed the result by hand after it was filed.
 	// Everyone is shown it: a score that was corrected is still a score,
 	// and a board nobody can quietly rewrite is the point of saying so.
@@ -172,6 +180,37 @@ func (s *Server) renderPuzzle(w http.ResponseWriter, r *http.Request, status int
 	}
 
 	page.Sub = puzzleSub(t, day, results, n, current)
+
+	if page.SignedIn() && !page.IsAdmin() {
+		// A player's own row, for the login linked to one. No player, no
+		// controls: a login nobody plays as has no results to enter.
+		if me, err := store.PlayerByUserID(r.Context(), s.db, page.User.ID); err == nil {
+			own, toast, err := s.ownResult(r, t, n, date, me, page.User.ID, posted)
+			if err != nil {
+				s.logger.Error("build own row", "puzzle", n, "error", err)
+				s.renderError(w, r, http.StatusInternalServerError)
+				return
+			}
+			placed := false
+			for i := range page.Rows {
+				if page.Rows[i].Href == prefix+"/players/"+me.Slug {
+					page.Rows[i].Own, placed = own, true
+				}
+			}
+			if !placed {
+				// A day they have nothing for lists them all the same —
+				// to themselves only — or there would be nowhere to add
+				// it from.
+				page.Rows = append(page.Rows, puzzleRow{
+					Name: me.Name, Href: prefix + "/players/" + me.Slug,
+					Sub: t.T("results.none"), Direction: "level", Own: own,
+				})
+			}
+			page.Toast, page.ToastHref = toast, puzzlePath(prefix, n)
+		} else if !errors.Is(err, store.ErrPlayerNotFound) {
+			s.logger.Error("read own player", "error", err)
+		}
+	}
 
 	if page.IsAdmin() {
 		page.EditHref = dayHref(n, "")

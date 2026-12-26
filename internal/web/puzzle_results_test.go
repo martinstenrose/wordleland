@@ -590,3 +590,204 @@ func TestTheAdminAreaLeadsToTheDay(t *testing.T) {
 		t.Error("a player missing nothing is not offered today's page")
 	}
 }
+
+// playerSession links a new login to the player and signs it in.
+func playerSession(t *testing.T, srv *Server, admin store.User, slug string) (store.User, *http.Cookie) {
+	t.Helper()
+	ctx := context.Background()
+	user, err := store.CreateUser(ctx, srv.db, store.AdminActor(admin.ID), slug+"@example.tld", "hash", false)
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	if _, err := store.LinkPlayer(ctx, srv.db, store.AdminActor(admin.ID), playerBySlug(t, srv, slug).ID, &user.ID); err != nil {
+		t.Fatalf("LinkPlayer: %v", err)
+	}
+	return user, signIn(t, srv, user.ID)
+}
+
+// A player has the forms for their own row and nobody else's: a day they
+// have nothing for lists them, to themselves, with Add, and what they
+// enter is stamped with their own login and logged as theirs.
+func TestAPlayerAddsTheirOwnResult(t *testing.T) {
+	t.Parallel()
+
+	srv, admin, _, nova := dayFixture(t)
+	// A day long past: there is no limit on how far back.
+	n := currentPuzzle() - 20
+	user, cookie := playerSession(t, srv, admin, "nova")
+
+	page := fetchAs(t, srv, dayPath(n, ""), cookie).Body.String()
+	if !strings.Contains(page, `href="`+dayPath(n, "?edit=nova")+`#row-own"`) {
+		t.Fatal("a day the player has nothing for does not offer them Add")
+	}
+	if strings.Contains(page, "Edit day") || strings.Contains(page, "?edit=harda") {
+		t.Error("a player is offered somebody else's row")
+	}
+	// Nobody else is shown the empty row.
+	_, other := playerSession(t, srv, admin, "harda")
+	if strings.Contains(fetchAs(t, srv, dayPath(n, ""), other).Body.String(), "Nova") {
+		t.Error("another reader is shown a row for a player with no result")
+	}
+
+	open := fetchAs(t, srv, dayPath(n, "?edit=nova"), cookie).Body.String()
+	if !strings.Contains(open, "Your share text") || !strings.Contains(open, `action="`+dayPath(n, "/nova")+`"`) {
+		t.Fatal("the player's row does not open on the share form")
+	}
+
+	form := url.Values{"way": {wayPaste}, "share": {shareText(n, "3/6*", rowMiss, rowNear, rowWin)}}
+	rec := postDay(t, srv, dayPath(n, "/nova"), form, cookie)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("POST = %d, want a redirect; body: %s", rec.Code, rec.Body.String())
+	}
+	want := dayPath(n, "?notice=added&who=nova")
+	if got := rec.Header().Get("Location"); got != want {
+		t.Fatalf("redirected to %q, want %q", got, want)
+	}
+	got := storedResult(t, srv, n, nova.ID)
+	if got == nil || got.Guesses == nil || *got.Guesses != 3 || got.Grid == "" {
+		t.Fatalf("stored %+v, want the 3 with its grid", got)
+	}
+	if got.EnteredBy == nil || *got.EnteredBy != user.ID {
+		t.Errorf("entered_by = %v, want the player's own login", got.EnteredBy)
+	}
+
+	var kind string
+	if err := srv.db.QueryRow(`SELECT actor_kind FROM activity_log WHERE action = ? AND subject_id = ? ORDER BY id DESC LIMIT 1`,
+		store.ActionResultCreated, nova.ID).Scan(&kind); err != nil || kind != store.ActorPlayer {
+		t.Errorf("logged as %q (err %v), want the player's own act", kind, err)
+	}
+
+	back := fetchAs(t, srv, want, cookie).Body.String()
+	if !strings.Contains(back, "Added 3/6* for") {
+		t.Error("the page that comes back does not say what was filed")
+	}
+	// Adding is not editing.
+	if strings.Contains(back, "· edited") {
+		t.Error("a result just added is marked as edited")
+	}
+}
+
+// A player corrects their own result in the same two steps, and everyone
+// is then shown it was edited. They cannot enter for anybody else, and
+// cannot remove anything.
+func TestAPlayerCorrectsOnlyTheirOwnResult(t *testing.T) {
+	t.Parallel()
+
+	srv, admin, _, _ := dayFixture(t)
+	n := currentPuzzle() - 2
+	harda := playerBySlug(t, srv, "harda")
+	user, cookie := playerSession(t, srv, admin, "harda")
+
+	page := fetchAs(t, srv, dayPath(n, ""), cookie).Body.String()
+	if !strings.Contains(page, `href="`+dayPath(n, "?edit=harda")+`#row-own"`) {
+		t.Fatal("the player's own row does not offer Correct")
+	}
+	if strings.Contains(page, "confirm=remove") {
+		t.Error("a player is offered removal")
+	}
+
+	form := url.Values{"way": {wayHand}, "score": {"4"}, "hard": {"1"}}
+	rec := postDay(t, srv, dayPath(n, "/harda"), form, cookie)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "You already have a result for this day.") {
+		t.Fatalf("POST = %d, want 409 and the question in the player's words", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "Everyone will see that the result was edited.") {
+		t.Error("the question does not say the edit will show")
+	}
+	form.Set("replace", strconv.Itoa(n))
+	if rec := postDay(t, srv, dayPath(n, "/harda"), form, cookie); rec.Code != http.StatusSeeOther {
+		t.Fatalf("POST with consent = %d, want a redirect", rec.Code)
+	}
+	got := storedResult(t, srv, n, harda.ID)
+	if *got.Guesses != 4 || got.EnteredBy == nil || *got.EnteredBy != user.ID {
+		t.Errorf("stored %+v, want a 4 entered by the player", got)
+	}
+
+	// Everyone sees it, the share link included.
+	slug, _, _ := store.EnsureShareSlug(context.Background(), srv.db)
+	if !strings.Contains(fetchAs(t, srv, "/share/"+slug+dayPath(n, ""), nil).Body.String(), "· edited") {
+		t.Error("the share link does not show the result as edited")
+	}
+
+	// Somebody else's row, and removal of their own: neither exists.
+	if rec := postDay(t, srv, dayPath(n, "/hardb"), form, cookie); rec.Code != http.StatusNotFound {
+		t.Errorf("a POST for another player = %d, want 404", rec.Code)
+	}
+	if got := storedResult(t, srv, n, playerBySlug(t, srv, "hardb").ID); *got.Guesses != 4 || got.EnteredBy != nil {
+		t.Errorf("another player's result was changed: %+v", got)
+	}
+	if rec := postDay(t, srv, dayPath(n, "/harda/remove"), url.Values{}, cookie); rec.Code != http.StatusNotFound {
+		t.Errorf("a player's removal = %d, want 404", rec.Code)
+	}
+	if storedResult(t, srv, n, harda.ID) == nil {
+		t.Error("a player removed a result")
+	}
+	if strings.Contains(fetchAs(t, srv, dayPath(n, "?edit=harda&confirm=remove"), cookie).Body.String(), "/remove") {
+		t.Error("the removal question is drawn for a player")
+	}
+}
+
+// What an admin entered is not the player's to change: the row says so in
+// place of a control, will not open, and a post to it changes nothing —
+// not even one that would only add a grid.
+func TestAPlayerCannotChangeWhatAnAdminEntered(t *testing.T) {
+	t.Parallel()
+
+	srv, admin, adminCookie, _ := dayFixture(t)
+	n := currentPuzzle() - 2
+	harda := playerBySlug(t, srv, "harda")
+	_, cookie := playerSession(t, srv, admin, "harda")
+
+	form := url.Values{"way": {wayHand}, "score": {"5"}, "hard": {"1"}, "replace": {strconv.Itoa(n)}}
+	if rec := postDay(t, srv, dayPath(n, "/harda"), form, adminCookie); rec.Code != http.StatusSeeOther {
+		t.Fatalf("the admin's correction = %d", rec.Code)
+	}
+
+	for _, path := range []string{dayPath(n, ""), dayPath(n, "?edit=harda"), dayPath(n, "?edit=harda&add=grid")} {
+		body := fetchAs(t, srv, path, cookie).Body.String()
+		if !strings.Contains(body, "Entered by an admin") {
+			t.Errorf("%s does not say an admin entered the result", path)
+		}
+		if strings.Contains(body, `action="`+dayPath(n, "/harda")+`"`) || strings.Contains(body, "#row-own\"") {
+			t.Errorf("%s still offers the player a way to change it", path)
+		}
+	}
+
+	for name, f := range map[string]url.Values{
+		"a new score":   {"way": {wayHand}, "score": {"3"}, "hard": {"1"}, "replace": {strconv.Itoa(n)}},
+		"only its grid": {"way": {wayPaste}, "add": {"grid"}, "share": {shareText(n, "5/6*", rowMiss, rowMiss, rowMiss, rowNear, rowWin)}},
+	} {
+		if rec := postDay(t, srv, dayPath(n, "/harda"), f, cookie); rec.Code != http.StatusSeeOther {
+			t.Errorf("%s: POST = %d, want a redirect back to the day", name, rec.Code)
+		}
+	}
+	if got := storedResult(t, srv, n, harda.ID); *got.Guesses != 5 || got.Grid != "" || *got.EnteredBy != admin.ID {
+		t.Errorf("the admin's entry was changed: %+v", got)
+	}
+}
+
+// A login nobody plays as has no row to change, and an admin who also
+// plays uses the edit mode rather than a row of their own.
+func TestOnlyALinkedPlayerHasARowOfTheirOwn(t *testing.T) {
+	t.Parallel()
+
+	srv, admin, adminCookie, _ := dayFixture(t)
+	n := currentPuzzle() - 2
+	ctx := context.Background()
+
+	loose, err := store.CreateUser(ctx, srv.db, store.AdminActor(admin.ID), "loose@example.tld", "hash", false)
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	if strings.Contains(fetchAs(t, srv, dayPath(n, ""), signIn(t, srv, loose.ID)).Body.String(), "row-own") {
+		t.Error("a login with no player is given a row of their own")
+	}
+
+	if _, err := store.LinkPlayer(ctx, srv.db, store.AdminActor(admin.ID), playerBySlug(t, srv, "harda").ID, &admin.ID); err != nil {
+		t.Fatalf("LinkPlayer: %v", err)
+	}
+	body := fetchAs(t, srv, dayPath(n, ""), adminCookie).Body.String()
+	if strings.Contains(body, "row-own") || !strings.Contains(body, "Edit day") {
+		t.Error("an admin who plays is given a player's row instead of the edit mode")
+	}
+}

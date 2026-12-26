@@ -1322,5 +1322,13 @@
   "admin.results.none": "Inget saknas de senaste %d dagarna",
   "admin.results.sub": "Resultat ändras på varje dags sida",
   "admin.results.gap": "Senaste lucka",
-  "admin.results.today": "Dagens pussel"
+  "admin.results.today": "Dagens pussel",
+  "results.own.shareLabel": "Din delningstext",
+  "results.own.shareHint": "Samma text som du skickar i gruppen. Rutnätet följer med.",
+  "results.own.replaceAsk": "Du har redan ett resultat för den här dagen. Ersätta det?",
+  "results.own.replaceSeen": "Alla ser att resultatet är ändrat.",
+  "results.own.locked": "Inlagt av en admin",
+  "results.own.added": "La till %s för %s.",
+  "results.own.replaced": "Ditt resultat för %s är nu %s.",
+  "results.own.grid": "La till ditt rutnät för %s."
 }

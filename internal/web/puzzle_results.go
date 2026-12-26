@@ -46,6 +46,15 @@ import (
 //
 // It all files through ingest.Enter, so the row is stamped with whoever
 // entered it and wins over anything the bridge sends later.
+//
+// A player has the same forms for their own row and no mode: on the plain
+// page, signed in as the login linked to a player, their row offers
+// Correct, and a day they have nothing for lists them — to themselves only
+// — with Add. Any day, not only recent ones: an admin is told of every
+// change a player makes (see notifications.go), which is what a time limit
+// would have stood in for. They cannot remove a result, and a result an
+// admin entered is not theirs to change; ingest.Enter holds both lines.
+// An admin who also plays uses the edit mode like any other admin.
 
 const (
 	// editParam opens the edit mode, and names the row open in it.
@@ -342,7 +351,7 @@ func (s *Server) editDay(r *http.Request, t translator, n int, date time.Time, d
 			row.AddHref = dayHref(n, p.Slug)
 		}
 		if p.Slug == open {
-			ed := editorFor(t, n, date, p, existing, viewer.ID, q, posted)
+			ed := editorFor(t, editScope{viewer: viewer.ID, back: dayHref(n, "")}, n, date, p, existing, q, posted)
 			row.Open = &ed
 		}
 		edit.Rows = append(edit.Rows, row)
@@ -382,6 +391,65 @@ func (s *Server) editDay(r *http.Request, t translator, n int, date time.Time, d
 	return edit, nil
 }
 
+// ownRow is what a player's own row carries on the plain page: the one
+// thing they can do to it, or why they cannot, and the form when it is
+// open.
+type ownRow struct {
+	AddHref, CorrectHref, GridHref, CloseHref string
+	// Locked says an admin entered what is there, in place of a control.
+	Locked string
+	Lit    bool
+	Open   *resultEditor
+}
+
+// ownDay builds the reader's own row for puzzle n, and the toast for what
+// they just did to it. existing is nil on a day they have nothing for.
+func ownDay(r *http.Request, t translator, n int, date time.Time, me store.Player, existing *store.Result,
+	viewer int64, posted *postedEntry) (row *ownRow, toast string) {
+
+	q := r.URL.Query()
+	back := puzzlePath("", n)
+	row = &ownRow{CloseHref: back}
+	locked := existing != nil && existing.EnteredBy != nil && *existing.EnteredBy != viewer
+	switch {
+	case existing == nil:
+		row.AddHref = dayHref(n, me.Slug)
+	case locked:
+		row.Locked = t.T("results.own.locked")
+	default:
+		row.CorrectHref = dayHref(n, me.Slug)
+		if existing.Grid == "" {
+			row.GridHref = dayHref(n, me.Slug, addParam, "grid")
+		}
+	}
+	if !locked && (posted != nil || q.Get(editParam) == me.Slug) {
+		ed := editorFor(t, editScope{own: true, viewer: viewer, back: back}, n, date, me, existing, q, posted)
+		row.Open = &ed
+	}
+	if existing != nil && q.Get(whoParam) == me.Slug {
+		if toast = ownNotice(t, q.Get(noticeParam), *existing, shortDay(t, date)); toast != "" {
+			row.Lit = true
+		}
+	}
+	return row, toast
+}
+
+// ownResult reads the reader's own result for the day and builds their
+// row, and the toast, from it.
+func (s *Server) ownResult(r *http.Request, t translator, n int, date time.Time, me store.Player,
+	viewer int64, posted *postedEntry) (*ownRow, string, error) {
+
+	existing, err := store.ResultFor(r.Context(), s.db, n, me.ID)
+	switch {
+	case errors.Is(err, store.ErrResultNotFound):
+		existing = nil
+	case err != nil:
+		return nil, "", err
+	}
+	row, toast := ownDay(r, t, n, date, me, existing, viewer, posted)
+	return row, toast, nil
+}
+
 // noticeFor words what was just done to who's row, from the result as it
 // now stands, so a reload says the same thing and the address carries no
 // score for anybody to rewrite.
@@ -391,36 +459,67 @@ func noticeFor(t translator, notice, who string, players []store.Player, filed m
 			continue
 		}
 		res, has := filed[p.ID]
-		day := shortDay(t, date)
-		switch {
-		case notice == "removed" && !has:
-			return t.T("results.notice.removed", p.Name, day)
-		case !has:
-			return ""
-		case notice == "added" && res.Grid != "":
-			return t.T("results.notice.addedGrid", shareScore(res), p.Name, day)
-		case notice == "added":
-			return t.T("results.notice.added", shareScore(res), p.Name, day)
-		case notice == "replaced":
-			return t.T("results.notice.replaced", p.Name, day, shareScore(res))
-		case notice == "grid":
-			return t.T("results.notice.grid", shareScore(res), p.Name, day)
-		}
+		return resultNotice(t, notice, p.Name, res, has, shortDay(t, date))
 	}
 	return ""
 }
 
-// editorFor builds what the open row holds.
-func editorFor(t translator, n int, date time.Time, p store.Player, existing *store.Result,
-	viewer int64, q url.Values, posted *postedEntry) resultEditor {
+// ownNotice is noticeFor in the words for a player reading about their
+// own result: it has no need to name them.
+func ownNotice(t translator, notice string, res store.Result, day string) string {
+	switch notice {
+	case "added":
+		return t.T("results.own.added", shareScore(res), day)
+	case "replaced":
+		return t.T("results.own.replaced", day, shareScore(res))
+	case "grid":
+		return t.T("results.own.grid", day)
+	}
+	return ""
+}
 
+func resultNotice(t translator, notice, name string, res store.Result, has bool, day string) string {
+	switch {
+	case notice == "removed" && !has:
+		return t.T("results.notice.removed", name, day)
+	case !has:
+		return ""
+	case notice == "added" && res.Grid != "":
+		return t.T("results.notice.addedGrid", shareScore(res), name, day)
+	case notice == "added":
+		return t.T("results.notice.added", shareScore(res), name, day)
+	case notice == "replaced":
+		return t.T("results.notice.replaced", name, day, shareScore(res))
+	case notice == "grid":
+		return t.T("results.notice.grid", shareScore(res), name, day)
+	}
+	return ""
+}
+
+// editScope is whose forms are being drawn: an admin's, in the edit mode,
+// or a player's for their own row on the plain page.
+type editScope struct {
+	// own says the reader is the player the row belongs to.
+	own bool
+	// viewer is the reader's user id; back is the page with the row closed.
+	viewer int64
+	back   string
+}
+
+// editorFor builds what the open row holds.
+func editorFor(t translator, sc editScope, n int, date time.Time, p store.Player, existing *store.Result,
+	q url.Values, posted *postedEntry) resultEditor {
+
+	viewer := sc.viewer
 	ed := resultEditor{
 		Step:   "form",
 		Action: puzzlePath("", n) + "/" + p.Slug,
-		Back:   dayHref(n, ""),
+		Back:   sc.back,
 	}
 
-	if posted == nil && existing != nil && q.Get(confirmParam) == "remove" {
+	// Removing is an admin's: a player who could delete a bad day could
+	// improve an average by it.
+	if !sc.own && posted == nil && existing != nil && q.Get(confirmParam) == "remove" {
 		ed.Step = "remove"
 		ed.Action += "/remove"
 		ed.Ask = t.T("results.remove.ask", shareScore(*existing), p.Name, shortDay(t, date), t.Puzzle(n))
@@ -453,6 +552,10 @@ func editorFor(t translator, n int, date time.Time, p store.Player, existing *st
 	ed.ShareHint = t.T("results.share.hint")
 	ed.HandHint = t.T("results.hand.hint")
 	ed.Submit = t.T("results.submit.add")
+	if sc.own {
+		ed.ShareLabel = t.T("results.own.shareLabel")
+		ed.ShareHint = t.T("results.own.shareHint")
+	}
 	switch {
 	case forGrid:
 		ed.ShareHint = t.T("results.share.gridHint", shareScore(*existing))
@@ -508,12 +611,18 @@ func editorFor(t translator, n int, date time.Time, p store.Player, existing *st
 		ed.Step = "replace"
 		ed.Replace = n
 		ed.Ask = t.T("results.replace.ask", p.Name)
+		if sc.own {
+			ed.Ask = t.T("results.own.replaceAsk")
+		}
 		_, source := sourceOf(t, *posted.Exists, p, viewer)
 		if posted.Exists.EnteredBy == nil && posted.Exists.PostedAt != nil {
 			source = t.T("results.source.signalAt", posted.Exists.PostedAt.In(time.Local).Format("15:04"))
 		}
 		ed.Now = editorSide{resultView: viewOf(posted.Exists), Line: source}
 		ed.Instead = editorSide{resultView: viewOf(&entry), Line: t.T("results.source.handYou")}
+		if sc.own {
+			ed.Instead.Line = t.T("results.source.you")
+		}
 		// A grid drawn for one score cannot sit beside another, so a
 		// replacement that brings none takes the old one with it — unless
 		// the score is the same, when UpsertResult keeps it.
@@ -526,7 +635,13 @@ func editorFor(t translator, n int, date time.Time, p store.Player, existing *st
 		case entry.Grid == "" && posted.Exists.Grid != "":
 			ed.Note = t.T("results.replace.gridGoes", shareScore(entry)) + " "
 		}
-		ed.Note += t.T("results.replace.logged")
+		if sc.own {
+			// A player is told what everyone will be shown, not where an
+			// admin could look it up.
+			ed.Note += t.T("results.own.replaceSeen")
+		} else {
+			ed.Note += t.T("results.replace.logged")
+		}
 		ed.Confirm = t.T("results.replace.submit", shareScore(entry))
 		ed.Cancel = t.T("results.replace.keep", shareScore(*posted.Exists))
 	}
@@ -613,6 +728,18 @@ func (s *Server) handleResultEntry(w http.ResponseWriter, r *http.Request) {
 	user, _ := authenticated(r)
 	number := strconv.Itoa(n)
 
+	// An admin enters for anybody. Anybody else enters for the player
+	// their login is linked to, and to them every other row is a page
+	// that does not exist.
+	actor := store.AdminActor(user.ID)
+	if !user.IsAdmin {
+		if player.UserID == nil || *player.UserID != user.ID {
+			s.renderError(w, r, http.StatusNotFound)
+			return
+		}
+		actor = store.PlayerActor(user.ID)
+	}
+
 	posted := readEntry(r.PostForm, n, wordle.PuzzleForDate(time.Now()))
 	posted.Slug = player.Slug
 	if !s.checkCSRF(r) {
@@ -639,10 +766,15 @@ func (s *Server) handleResultEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = ingest.Enter(r.Context(), s.db, store.AdminActor(user.ID), player, posted.Sub, replace)
+	_, err = ingest.Enter(r.Context(), s.db, actor, player, posted.Sub, replace)
 	var exists *ingest.ExistsError
 	var invalid *ingest.ValidationError
 	switch {
+	case errors.Is(err, ingest.ErrNotTheirs):
+		// Entered by an admin since the page was drawn; the row has no
+		// control any more, and the page says why.
+		http.Redirect(w, r, puzzlePath("", n), http.StatusSeeOther)
+		return
 	case errors.As(err, &exists):
 		posted.Exists = &exists.Existing
 		s.renderPuzzle(w, r, http.StatusConflict, number, "", false, &posted)
@@ -668,6 +800,11 @@ func (s *Server) handleResultEntry(w http.ResponseWriter, r *http.Request) {
 	case hadResult:
 		// Enter let it through without asking: it only added the grid.
 		notice = "grid"
+	}
+
+	if !user.IsAdmin {
+		http.Redirect(w, r, puzzlePath("", n)+"?"+noticeParam+"="+notice+"&"+whoParam+"="+url.QueryEscape(player.Slug), http.StatusSeeOther)
+		return
 	}
 
 	// After an outage it is rarely one row that is empty, so the next one
