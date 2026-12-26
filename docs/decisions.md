@@ -297,6 +297,19 @@ departure, and only a human knows which. Recency is already computed as an
 eligibility reason; a job flipping this flag would store what the queries
 compute, with the added failure mode of being wrong.
 
+**Being expected is derived, and that is what a quiet week changes.**
+A player who has posted before but not in the last seven days
+(`stats.AwayAfter`) is away: not counted among those the day is waiting
+for, not listed as still to post, and not holding the day's recap back to
+midnight. Their first result back makes them expected again the next day.
+This is what retiring somebody on holiday and un-retiring them on their
+return was being used for, and it is why that should not be automated by
+flipping `active`: the flag would then mean two things, and a departure an
+admin recorded would be indistinguishable from a week the code
+noticed. A player with no result at all is expected — they were added
+because they are about to post, and there is no absence to measure. Asked
+of a past day, only what came before that day counts.
+
 **Posting again reactivates a retired player**, on live ingest only. Replayed
 results do not: they are historical and say nothing about the present. Nor
 does backfill, whose input declares membership explicitly.
@@ -2019,11 +2032,12 @@ not played yet is not a result, it is an interim score. Midnight is what
 stops that from blocking anything: the day is over by the calendar whether
 or not everyone turned up.
 
-**Retired players never hold the day open.** They are not expected, so
-counting them as missing would mean the early trigger silently stopped
+**Retired players never hold the day open, nor does anybody away.** They
+are not expected, so counting them as missing would mean the early trigger silently stopped
 working the first time anybody left the group — the kind of fault that looks
 like nothing at all. This falls out of reusing `stats.ComputeToday`, whose
-`Missing` already excludes them for the same reason on the Today page.
+`Missing` already excludes them for the same reason on the Today page — as
+it does a player who has not posted for a week.
 
 **The scheduled run is 00:01, not 00:00.** A result posted at 23:59 still
 has to reach signal-cli, cross the websocket and be filed, and a recap that

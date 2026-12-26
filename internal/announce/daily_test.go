@@ -351,6 +351,30 @@ func TestARetiredPlayerDoesNotHoldTheDayOpen(t *testing.T) {
 	}
 }
 
+// Nor does somebody who is away: a player who has not posted for a
+// week is on holiday or gone, and the day closes without them. Before
+// this they held every day open to midnight until an admin retired them.
+func TestAPlayerWhoIsAwayDoesNotHoldTheDayOpen(t *testing.T) {
+	db := announceDB(t)
+	ctx := context.Background()
+
+	mustPlayer(t, db, "Alice", "alice")
+	mustPlayer(t, db, "Bob", "bob")
+	fill(t, db, "bob", 2026, time.August, 1, 3, 4)
+	fill(t, db, "alice", 2026, time.September, 2, 1, 3)
+
+	var c collector
+	daily := NewDaily(db, loadCatalogues(t), "en", true, c.send)
+	now := time.Date(2026, time.September, 2, 15, 0, 0, 0, time.Local)
+
+	if err := daily(ctx, now); err != nil {
+		t.Fatalf("daily: %v", err)
+	}
+	if got := c.only(t); !strings.Contains(got, "everyone's in") {
+		t.Errorf("message = %q, want the full-house headline", got)
+	}
+}
+
 // Midnight is the backstop. The day that just closed is posted with the
 // count of who actually turned up, and the absentees are counted rather
 // than named.
