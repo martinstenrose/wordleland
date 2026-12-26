@@ -35,6 +35,8 @@ func (s *Server) routes() http.Handler {
 	// player's calendar — and from the day either side of it.
 	mux.HandleFunc("GET /puzzle", s.requireAuth(s.handlePuzzlePage))
 	mux.HandleFunc("GET /puzzle/{no}", s.requireAuth(s.handlePuzzlePage))
+	mux.HandleFunc("POST /puzzle/{no}/{slug}", s.requireAdmin(s.handleResultEntry))
+	mux.HandleFunc("POST /puzzle/{no}/{slug}/remove", s.requireAdmin(s.handleResultRemove))
 
 	// The live stream Today and the board listen to — see live.go. Behind
 	// the same session check as the pages; the share view has its own

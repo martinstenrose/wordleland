@@ -112,6 +112,18 @@ func (g Grid) Agrees(solved bool, guesses int) bool {
 	return true
 }
 
+// HasSquares reports whether text carries any square a share draws a grid
+// with, so a caller can tell a share that came without a grid from one
+// whose grid was dropped for disagreeing with its score.
+func HasSquares(text string) bool {
+	for _, r := range text {
+		if _, ok := squares[r]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 // ReadGrid reads a grid given on its own, with no header to say what the
 // score was: every line that is not blank is a row. A row is five squares
 // as a share draws them, or the five letters they are stored as, for a

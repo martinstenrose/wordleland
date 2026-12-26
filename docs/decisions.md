@@ -1648,6 +1648,63 @@ places keep a shorter form, each measured: a phone's grid dates its rows
 player's eyebrow still says "last played 30 Sep", because it is one line
 that clips and "30 September 2025" overruns it at 390px.
 
+## Results are corrected on the day they belong to
+
+An admin adds, corrects and removes a result on the Puzzle page of its day,
+in an edit mode (`/puzzle/{no}?edit`) that lists everyone in the group and
+opens one row at a time. It was first built as a form in the player's
+editor, with a date field. That put the question the wrong way round: what
+goes wrong is a day — an outage, a share the bridge could not read — and
+the thing to look at while fixing it is who else is missing that day and
+what the others scored. On the day's page the day and the player are the
+page and the row, so neither is typed, and a date picked wrongly from a
+calendar is not a mistake there is room to make. The editor keeps a link to
+the newest day the player is missing and no form.
+
+**A pasted share is the record, and the only way a grid arrives in the
+browser.** Its day, score, mode and grid are read by the parser the bridge
+uses. By hand the form asks for a score and a mode and nothing else, so
+there is no grid typed beside a score it could contradict. The command
+line takes one as letters (`results set --grid`), because a shell has no
+share to paste from.
+
+**A grid that disagrees with its score is refused here and dropped by the
+bridge.** The bridge drops it quietly and keeps the score because nobody is
+there to ask. In the form somebody is, and the likeliest cause is a share
+cut short while copying, which they can fix.
+
+**The form asks before replacing; the command does not.** `results set` is
+"record or correct" and names a puzzle number typed on purpose. The form
+shows what is there beside what would replace it and writes nothing until
+the second step, and the consent names the puzzle so it cannot carry to
+another day. Two things are not replacements and are not asked about:
+giving a result the grid it lacked, since no score or grid is lost by it,
+and the score that is already there, which is refused as nothing to do.
+
+**A share for another day than the page is shown as read and filed only
+when sent to its own day.** The share decides the day — it is the record —
+but a reader looking at Thursday who files Wednesday's result without
+noticing has been surprised, and the surprise is a result on a day they
+were not looking at.
+
+**"Edited" is read off the activity log, not kept on the row.** Everyone
+sees when a score was changed by hand after it was filed, on the day's
+page. The log already holds every change with what it replaced, written in
+the transaction that made it, so a column would be a second record of the
+same fact. It means a person replaced the score or the mode: a repost
+through the bridge is not a person, a grid added to a result changes
+nothing anybody was told, and a result removed and filed again starts
+clean.
+
+**Removing is permanent and gives up the row's protection.** There is no
+undo: the log keeps what was there, and putting it back is entering it
+again. As with `results unset`, a result the bridge delivers for that day
+afterwards is accepted.
+
+A retired player with no result that day is not listed in the edit mode —
+listing everyone who ever played on every day would bury the group — so
+theirs is the command line's to add.
+
 ## Deliberately not built
 
 - **Self-report in the browser** — a player filing their own result, by form or
@@ -1665,12 +1722,13 @@ that clips and "30 September 2025" overruns it at 390px.
 - **Undo on the pending-results screen.** Undoing a discard is impossible once
   the rows are deleted, and undoing an assignment means un-replaying scores
   already on the board.
-- **Admin UI for tokens and result corrections.** The share slug has had its
-  rotation on the admin Settings screen for a while, and since the fifth pass
-  a player's editor resets, unlinks, attaches and switches off their login.
-  Creating a user outright is still the CLI's, which remains the fallback and
-  the bootstrap path regardless — it is the only thing that works before a
-  user exists.
+- **Admin UI for tokens.** The share slug has had its rotation on the admin
+  Settings screen for a while, since the fifth pass a player's editor
+  resets, unlinks, attaches and switches off their login, and results are
+  corrected on the day's page — see *Results are corrected on the day they
+  belong to*. Creating a user outright is still the CLI's, which remains
+  the fallback and the bootstrap path regardless — it is the only thing
+  that works before a user exists.
 - **Filtering the activity log by player.** It filters by kind, and a row
   opens to what was recorded.
 - **Groups**, letting one player appear in several. Nothing in the schema

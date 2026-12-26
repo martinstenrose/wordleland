@@ -34,6 +34,11 @@ type puzzlePage struct {
 	GridNote string
 
 	Rows []puzzleRow
+
+	// EditHref opens the edit mode, for an admin; Edit is that mode, and
+	// takes the place of Rows. See puzzle_results.go.
+	EditHref string
+	Edit     *dayEdit
 }
 
 // puzzleRow is one player's result for the day.
@@ -48,11 +53,23 @@ type puzzleRow struct {
 	Sub       string
 	Direction string
 	Grid      string
+	// Edited says somebody changed the result by hand after it was filed.
+	// Everyone is shown it: a score that was corrected is still a score,
+	// and a board nobody can quietly rewrite is the point of saying so.
+	Edited bool
 }
 
 // handlePuzzle renders /puzzle/{no}, or the current puzzle for a bare
 // /puzzle.
 func (s *Server) handlePuzzle(w http.ResponseWriter, r *http.Request, number, prefix string, readOnly bool) {
+	s.renderPuzzle(w, r, http.StatusOK, number, prefix, readOnly, nil)
+}
+
+// renderPuzzle draws a day. posted is a result form that was sent and not
+// filed, drawn back into the row it was sent from; nil on a plain read.
+func (s *Server) renderPuzzle(w http.ResponseWriter, r *http.Request, status int, number, prefix string,
+	readOnly bool, posted *postedEntry) {
+
 	board, players, results, _, err := s.boardData(r)
 	if err != nil {
 		s.logger.Error("build board", "error", err)
@@ -121,6 +138,13 @@ func (s *Server) handlePuzzle(w http.ResponseWriter, r *http.Request, number, pr
 		averages[p.ID] = p.Average
 	}
 
+	edited, err := store.EditedResults(r.Context(), s.db, n)
+	if err != nil {
+		// The mark is a note beside the score, not the score: the day is
+		// still worth showing without it.
+		s.logger.Error("read edited results", "puzzle", n, "error", err)
+	}
+
 	for i, e := range day.Filed {
 		row := puzzleRow{
 			Rank: t.Integer(i + 1), Name: e.Name, Href: prefix + "/players/" + e.Slug,
@@ -143,17 +167,39 @@ func (s *Server) handlePuzzle(w http.ResponseWriter, r *http.Request, number, pr
 		default:
 			row.Sub = t.T("puzzle.unranked")
 		}
+		row.Edited = edited[e.ID]
 		page.Rows = append(page.Rows, row)
 	}
 
 	page.Sub = puzzleSub(t, day, results, n, current)
+
+	if page.IsAdmin() {
+		page.EditHref = dayHref(n, "")
+		if posted != nil || r.URL.Query().Has(editParam) {
+			page.Edit, err = s.editDay(r, t, n, date, day, results, current, *page.User, posted)
+			if err != nil {
+				s.logger.Error("build edit mode", "puzzle", n, "error", err)
+				s.renderError(w, r, http.StatusInternalServerError)
+				return
+			}
+			page.Sub = t.T("results.editing", day.FiledCount(), day.Expected())
+			// The day arrows stay in the mode: correcting several days is
+			// walking along them.
+			if page.PrevHref != "" {
+				page.PrevHref = dayHref(n-1, "")
+			}
+			if page.NextHref != "" {
+				page.NextHref = dayHref(n+1, "")
+			}
+		}
+	}
 
 	if !readOnly {
 		if !s.issueChromeToken(w, r, &page.chrome) {
 			return
 		}
 	}
-	s.render(w, r, http.StatusOK, "puzzle.html", page)
+	s.render(w, r, status, "puzzle.html", page)
 }
 
 // puzzlePath is a puzzle's address under a prefix.

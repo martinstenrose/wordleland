@@ -30,3 +30,16 @@ func TestReadGridTakesSquaresOrLettersAndNothingElse(t *testing.T) {
 		}
 	}
 }
+
+// A share whose grid Parse dropped still has its squares in the text,
+// which is how a caller tells it from a share that came with none.
+func TestHasSquares(t *testing.T) {
+	t.Parallel()
+
+	if !HasSquares("Wordle 2 016 5/6*\n\n⬜🟨⬜⬜🟨") {
+		t.Error("a share with a row of squares is said to have none")
+	}
+	if HasSquares("Wordle 2 016 5/6* 🥲") {
+		t.Error("a share with no squares is said to have some")
+	}
+}

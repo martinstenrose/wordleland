@@ -367,3 +367,111 @@ func TestAGridIsKeptOnlyWhileItsScoreStands(t *testing.T) {
 		t.Errorf("grid = %q after the score changed, want none", got)
 	}
 }
+
+// write files a result the way every path does: the row and its log entry.
+func write(t *testing.T, db *sql.DB, actor Actor, r Result, enteredBy *int64) {
+	t.Helper()
+	ctx := context.Background()
+	outcome, previous, err := UpsertResult(ctx, db, r, enteredBy, nil)
+	if err != nil {
+		t.Fatalf("UpsertResult: %v", err)
+	}
+	action := ActionResultCreated
+	if outcome == OutcomeUpdated {
+		action = ActionResultUpdated
+	}
+	if err := LogResultActivity(ctx, db, actor, action, r.PlayerID, r, previous); err != nil {
+		t.Fatalf("LogResultActivity: %v", err)
+	}
+}
+
+// A result is edited when a person replaced its score or its mode. A
+// repost through the bridge is not a person, a grid given to a result
+// that lacked one changes nothing anybody was told, and a result removed
+// and filed again starts clean.
+func TestEditedResultsAreThoseAPersonChanged(t *testing.T) {
+	t.Parallel()
+
+	db, playerID, adminID, admin := resultsFixture(t)
+	ctx := context.Background()
+	const puzzle = 1890
+
+	edited := func() bool {
+		t.Helper()
+		got, err := EditedResults(ctx, db, puzzle)
+		if err != nil {
+			t.Fatalf("EditedResults: %v", err)
+		}
+		return got[playerID]
+	}
+
+	write(t, db, SystemActor(), sampleResult(playerID, puzzle, 5), nil)
+	if edited() {
+		t.Error("a result just filed is edited")
+	}
+	write(t, db, SystemActor(), sampleResult(playerID, puzzle, 4), nil)
+	if edited() {
+		t.Error("a repost through the bridge counts as a person's edit")
+	}
+
+	withGrid := sampleResult(playerID, puzzle, 4)
+	withGrid.Grid = "nnnnn/nnnnn/nnnnn/ggggg"
+	write(t, db, admin, withGrid, &adminID)
+	if edited() {
+		t.Error("giving a result its grid counts as an edit")
+	}
+
+	write(t, db, admin, sampleResult(playerID, puzzle, 3), &adminID)
+	if !edited() {
+		t.Fatal("an admin's correction of the score is not an edit")
+	}
+	// A different puzzle's changes are not this one's.
+	if got, _ := EditedResults(ctx, db, puzzle+1); got[playerID] {
+		t.Error("an edit shows on a puzzle it was not made to")
+	}
+
+	if err := DeleteResult(ctx, db, admin, playerID, puzzle); err != nil {
+		t.Fatalf("DeleteResult: %v", err)
+	}
+	write(t, db, SystemActor(), sampleResult(playerID, puzzle, 4), nil)
+	if edited() {
+		t.Error("a result removed and filed again is still marked as edited")
+	}
+
+	hard := sampleResult(playerID, puzzle, 4)
+	hard.HardMode = true
+	write(t, db, admin, hard, &adminID)
+	if !edited() {
+		t.Error("an admin's correction of the mode is not an edit")
+	}
+}
+
+// ResultsForPuzzle is the day in full: who entered each row included.
+func TestResultsForPuzzleCarriesWhoEnteredEach(t *testing.T) {
+	t.Parallel()
+
+	db, playerID, adminID, admin := resultsFixture(t)
+	ctx := context.Background()
+	other, err := CreatePlayer(ctx, db, admin, "Nova", "nova")
+	if err != nil {
+		t.Fatalf("CreatePlayer: %v", err)
+	}
+
+	write(t, db, SystemActor(), sampleResult(playerID, 1890, 5), nil)
+	write(t, db, admin, sampleResult(other.ID, 1890, 3), &adminID)
+	write(t, db, SystemActor(), sampleResult(other.ID, 1891, 2), nil)
+
+	got, err := ResultsForPuzzle(ctx, db, 1890)
+	if err != nil {
+		t.Fatalf("ResultsForPuzzle: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("read %d results, want the two filed for the puzzle", len(got))
+	}
+	if got[playerID].EnteredBy != nil {
+		t.Error("an automated result is said to have been entered by somebody")
+	}
+	if by := got[other.ID].EnteredBy; by == nil || *by != adminID {
+		t.Errorf("entered_by = %v, want the admin", by)
+	}
+}

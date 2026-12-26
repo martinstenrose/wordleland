@@ -12,6 +12,10 @@
     <p class="page-sub">{{.Sub}}</p>
   </div>
   <nav class="page-head-tools head-steps" aria-label="{{.T.T "puzzle.steps"}}">
+    {{/* An admin's way into the edit mode, and out of it: a link either
+         way, since the mode is this page with a query string. */}}
+    {{if .Edit}}<a class="btn secondary small" href="{{.Edit.DoneHref}}">{{symbol "check" 17}}<span>{{.T.T "results.done"}}</span></a>
+    {{else if .EditHref}}<a class="btn secondary small" href="{{.EditHref}}">{{symbol "edit" 17}}<span>{{.T.T "results.edit"}}</span></a>{{end}}
     {{if .PrevHref}}<a class="head-step" href="{{.PrevHref}}" aria-label="{{.PrevLabel}}" title="{{.PrevLabel}}">{{symbol "chevron_left" 20}}</a>{{else}}<span class="head-step off" aria-hidden="true">{{symbol "chevron_left" 20}}</span>{{end}}
     {{if .NextHref}}<a class="head-step" href="{{.NextHref}}" aria-label="{{.NextLabel}}" title="{{.NextLabel}}">{{symbol "chevron_right" 20}}</a>{{else}}<span class="head-step off" aria-hidden="true">{{symbol "chevron_right" 20}}</span>{{end}}
   </nav>
@@ -19,7 +23,47 @@
 
 {{with .GridNote}}<p class="page-note">{{symbol "info" 18}}<span>{{.}}</span></p>{{end}}
 
-{{if .Rows}}
+{{if .Edit}}
+  {{/* The edit mode: everyone in the group, with or without a result, and
+       what can be done about each. One row at a time opens in place. On a
+       phone an action is its glyph, with its name kept for a screen
+       reader. */}}
+  <section class="card puzzle-card">
+    <ul class="day-rows">
+      {{range .Edit.Rows}}
+        <li class="day-row{{if .Open}} open{{else if .Lit}} lit{{end}}" id="row-{{.Slug}}">
+          <div class="day-line">
+            <span class="cell {{if .Has}}t{{.Tone}}{{else}}gap{{end}} puzzle-tile">{{.Label}}</span>
+            <span class="day-id">
+              <span class="day-name">{{.Name}}</span>
+              <span class="day-sub">
+                {{if .Has}}<span class="day-src">{{symbol .SourceIcon 14}}{{.Source}}</span>{{if .NoGrid}} · {{$.T.T "results.noGrid"}}{{end}}{{if .Edited}} · {{$.T.T "results.edited"}}{{end}}
+                {{else}}{{$.T.T "results.none"}}{{end}}
+              </span>
+            </span>
+            <span class="puzzle-grid">{{template "pattern" (dict "Grid" .Grid "Size" "lg")}}</span>
+            <span class="day-acts">
+              {{if .Open}}
+                <a class="day-act" href="{{.CloseHref}}">{{symbol "close" 17}}<span class="day-act-text">{{$.T.T "action.close"}}</span></a>
+              {{else if .Has}}
+                {{if .GridHref}}<a class="day-act" href="{{.GridHref}}#row-{{.Slug}}">{{symbol "add" 17}}<span class="day-act-text">{{$.T.T "results.addGrid"}}</span></a>{{end}}
+                <a class="day-act" href="{{.CorrectHref}}#row-{{.Slug}}">{{symbol "edit" 17}}<span class="day-act-text">{{$.T.T "results.correct"}}</span></a>
+                <a class="day-act danger" href="{{.RemoveHref}}#row-{{.Slug}}">{{symbol "delete" 17}}<span class="day-act-text">{{$.T.T "results.remove"}}</span></a>
+              {{else}}
+                <a class="btn secondary small day-add" href="{{.AddHref}}#row-{{.Slug}}">{{symbol "add" 17}}<span class="day-act-text">{{$.T.T "results.add"}}</span></a>
+              {{end}}
+            </span>
+          </div>
+          {{with .Open}}<div class="day-open">{{template "result-editor" (dict "E" . "CSRFToken" $.CSRFToken "T" $.T)}}</div>{{end}}
+        </li>
+      {{end}}
+    </ul>
+  </section>
+  {{with .Edit.Next}}
+    <p class="day-next"><span>{{$.Edit.NextLabel}}</span>{{range .}}<a class="day-gap" href="{{.Href}}">{{symbol "add" 15}}{{.Label}}</a>{{end}}</p>
+  {{end}}
+  {{if .Edit.Toast}}{{template "toast" (dict "Href" .Edit.ToastHref "Text" .Edit.Toast "T" .T)}}{{end}}
+{{else if .Rows}}
   <section class="card puzzle-card">
     <ol class="puzzle-rows">
       {{range .Rows}}
@@ -28,7 +72,7 @@
           <span class="cell t{{.Tone}} puzzle-tile">{{.Label}}</span>
           <span class="puzzle-id">
             <a class="player puzzle-name" href="{{.Href}}">{{.Name}}</a>
-            <span class="puzzle-sub">{{.Sub}}</span>
+            <span class="puzzle-sub">{{.Sub}}{{if .Edited}} · {{$.T.T "results.edited"}}{{end}}</span>
           </span>
           <span class="puzzle-grid">{{template "pattern" (dict "Grid" .Grid "Size" "lg")}}</span>
         </li>
@@ -38,4 +82,116 @@
 {{else}}
   {{template "page-empty" (dict "Icon" "tag" "Title" (.T.T "puzzle.empty.title") "Body" (.T.T "puzzle.empty.body"))}}
 {{end}}
+{{end}}
+
+{{/* What an open row holds: one of the two forms, or one of the three
+     questions a form can raise. Every button is a submit and every other
+     way out a link, so the whole of it works as page loads. */}}
+{{define "result-editor"}}
+{{$e := .E}}{{$t := .T}}
+{{if eq $e.Step "remove"}}
+  <form method="post" action="{{$e.Action}}" class="entry">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="danger-box column" role="group">
+      <p class="danger-box-text">{{symbol "delete" 19}}<span>{{$e.Ask}} {{$e.Note}}</span></p>
+      <div class="danger-box-actions">
+        <a class="btn secondary small" href="{{$e.Back}}">{{$e.Cancel}}</a>
+        <button class="btn danger small" type="submit">{{$e.Confirm}}</button>
+      </div>
+    </div>
+  </form>
+{{else if eq $e.Step "replace"}}
+  <form method="post" action="{{$e.Action}}" class="entry">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="way" value="{{$e.Way}}">
+    <input type="hidden" name="share" value="{{$e.Share}}">
+    <input type="hidden" name="score" value="{{$e.Score}}">
+    {{if $e.Hard}}<input type="hidden" name="hard" value="1">{{end}}
+    <input type="hidden" name="replace" value="{{$e.Replace}}">
+    <p class="entry-note">{{$e.Ask}}</p>
+    <div class="entry-swap">
+      <div class="entry-side">
+        <span class="entry-kick">{{$t.T "results.replace.now"}}</span>
+        {{template "entry-result" (dict "R" $e.Now "T" $t)}}
+        <span class="day-sub">{{$e.Now.Line}}</span>
+      </div>
+      {{symbol "arrow_forward" 18}}
+      <div class="entry-side new">
+        <span class="entry-kick">{{$t.T "results.replace.instead"}}</span>
+        {{template "entry-result" (dict "R" $e.Instead "T" $t)}}
+        <span class="day-sub">{{$e.Instead.Line}}</span>
+      </div>
+    </div>
+    <p class="entry-note small">{{$e.Note}}</p>
+    <div class="entry-actions">
+      <button class="btn small" type="submit">{{$e.Confirm}}</button>
+      <a class="btn secondary small" href="{{$e.Back}}">{{$e.Cancel}}</a>
+    </div>
+  </form>
+{{else if eq $e.Step "otherday"}}
+  <form method="post" action="{{$e.Action}}" class="entry">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="way" value="{{$e.Way}}">
+    <input type="hidden" name="share" value="{{$e.Share}}">
+    <p class="setup-warn" role="status">{{symbol "warning" 19}}<span>{{$e.Ask}}</span></p>
+    <div class="entry-read">
+      <span class="cell t{{$e.Read.Tone}} entry-tile">{{$e.Read.Label}}</span>
+      <span class="day-id">
+        <span class="day-name">{{$e.Read.Name}}</span>
+        <span class="day-sub">{{$e.Read.Line}}</span>
+      </span>
+      {{template "pattern" (dict "Grid" $e.Read.Grid "Size" "lg")}}
+    </div>
+    <div class="entry-actions">
+      <button class="btn small" type="submit">{{$e.Confirm}}</button>
+      <a class="btn secondary small" href="{{$e.AgainHref}}">{{$e.Cancel}}</a>
+    </div>
+  </form>
+{{else}}
+  <form method="post" action="{{$e.Action}}" class="entry">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="way" value="{{$e.Way}}">
+    {{/* The two ways are two forms, and switching between them is a link:
+         a share and a score typed beside it would be two answers to one
+         question. */}}
+    {{with $e.Ways}}
+      <nav class="entry-ways" aria-label="{{$t.T "results.ways"}}">
+        {{range .}}<a class="entry-way{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="true"{{end}}>{{symbol .Icon 17}}<span class="day-act-text">{{.Label}}</span></a>{{end}}
+      </nav>
+    {{else}}
+      <input type="hidden" name="add" value="grid">
+    {{end}}
+    {{if $e.Error}}<p class="note error" role="alert">{{$e.Error}}</p>{{end}}
+    {{if eq $e.Way "hand"}}
+      <fieldset class="entry-field">
+        <legend class="entry-label">{{$t.T "results.score"}}</legend>
+        <div class="entry-scores">
+          {{range $e.Scores}}<label class="entry-score s{{.Tone}}"><input type="radio" name="score" value="{{.Value}}"{{if .On}} checked{{end}} required>{{.Value}}</label>{{end}}
+        </div>
+      </fieldset>
+      <label class="entry-check"><input type="checkbox" name="hard" value="1"{{if $e.Hard}} checked{{end}}><span>{{$t.T "player.hardMode"}}</span></label>
+      <span class="field-hint">{{$e.HandHint}}</span>
+    {{else}}
+      <div class="entry-field">
+        <label class="entry-label" for="entry-share">{{$e.ShareLabel}}</label>
+        {{/* Not autofocused: opening a row is a link, and on a phone a
+             focused box brings the keyboard up over the page before
+             anything has been read. */}}
+        <textarea class="entry-text{{if $e.BadShare}} bad{{end}}" id="entry-share" name="share" rows="7" required spellcheck="false" autocomplete="off" autocapitalize="off"
+                  placeholder="Wordle 2 016 3/6*&#10;&#10;⬛🟨⬛🟨🟩&#10;⬛🟩🟩🟨🟩&#10;🟩🟩🟩🟩🟩">{{$e.Share}}</textarea>
+        <span class="field-hint">{{$e.ShareHint}}</span>
+      </div>
+    {{end}}
+    <div class="entry-actions">
+      <button class="btn small" type="submit">{{$e.Submit}}</button>
+    </div>
+  </form>
+{{end}}
+{{end}}
+
+{{define "entry-result"}}
+<div class="entry-result">
+  <span class="cell t{{.R.Tone}} entry-tile">{{.R.Label}}</span>
+  {{if .R.Grid}}{{template "pattern" (dict "Grid" .R.Grid "Size" "lg")}}{{else}}<span class="day-sub">{{.T.T "results.replace.noGrid"}}</span>{{end}}
+</div>
 {{end}}

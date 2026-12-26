@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -233,4 +234,100 @@ func LogResultActivityVia(ctx context.Context, q Querier, actor Actor, action st
 		detail["via"] = via
 	}
 	return LogActivity(ctx, q, actor, action, SubjectResult, &playerID, detail)
+}
+
+// ResultsForPuzzle reads every result filed for one puzzle, by player.
+//
+// The board's own read leaves out who entered a row, because no figure is
+// computed from it. The page that corrects a day's results needs it: where
+// a result came from decides what is said about it and who may change it.
+func ResultsForPuzzle(ctx context.Context, q Querier, puzzleNo int) (map[int64]Result, error) {
+	rows, err := q.QueryContext(ctx, `
+		SELECT puzzle_no, date, player_id, guesses, solved, hard_mode, entered_by, identity_id, posted_at,
+		       COALESCE(grid, '')
+		FROM results WHERE puzzle_no = ?`, puzzleNo)
+	if err != nil {
+		return nil, fmt.Errorf("read results for puzzle: %w", err)
+	}
+	defer rows.Close()
+
+	out := map[int64]Result{}
+	for rows.Next() {
+		var (
+			r    Result
+			date time.Time
+		)
+		if err := rows.Scan(&r.PuzzleNo, &date, &r.PlayerID, &r.Guesses, &r.Solved, &r.HardMode,
+			&r.EnteredBy, &r.IdentityID, &r.PostedAt, &r.Grid); err != nil {
+			return nil, fmt.Errorf("scan result for puzzle: %w", err)
+		}
+		r.Date = time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.Local)
+		out[r.PlayerID] = r
+	}
+	return out, rows.Err()
+}
+
+// EditedResults reports which players' results for a puzzle somebody has
+// changed by hand since they were filed: an admin's correction, or a
+// player's of their own.
+//
+// It is read off the activity log, not kept on the row. The log already
+// holds every change with what it replaced, written in the transaction
+// that made it, so a column would be a second record of the same fact to
+// keep in step. A result counts as edited when a person replaced its score
+// or its mode; giving a result the grid it lacked changes nothing anybody
+// was told, and a result removed and filed again starts clean.
+func EditedResults(ctx context.Context, q Querier, puzzleNo int) (map[int64]bool, error) {
+	rows, err := q.QueryContext(ctx, `
+		SELECT subject_id, action, actor_kind, detail
+		FROM activity_log
+		WHERE subject_type = ? AND action IN (?, ?, ?)
+		  AND json_extract(detail, '$.puzzle_no') = ?
+		ORDER BY id`,
+		SubjectResult, ActionResultCreated, ActionResultUpdated, ActionResultDeleted, puzzleNo)
+	if err != nil {
+		return nil, fmt.Errorf("read result changes: %w", err)
+	}
+	defer rows.Close()
+
+	type score struct {
+		Solved   bool `json:"solved"`
+		HardMode bool `json:"hard_mode"`
+		Guesses  *int `json:"guesses"`
+	}
+	edited := map[int64]bool{}
+	for rows.Next() {
+		var (
+			playerID            sql.NullInt64
+			action, kind, extra string
+		)
+		if err := rows.Scan(&playerID, &action, &kind, &extra); err != nil {
+			return nil, fmt.Errorf("scan result change: %w", err)
+		}
+		if !playerID.Valid {
+			continue
+		}
+		if action != ActionResultUpdated {
+			delete(edited, playerID.Int64)
+			continue
+		}
+		if kind != ActorAdmin && kind != ActorPlayer {
+			continue
+		}
+		var detail struct {
+			score
+			Previous *score `json:"previous"`
+		}
+		// A detail that no longer parses is an entry from another version;
+		// it says nothing either way.
+		if json.Unmarshal([]byte(extra), &detail) != nil || detail.Previous == nil {
+			continue
+		}
+		was, is := *detail.Previous, detail.score
+		sameGuesses := (was.Guesses == nil) == (is.Guesses == nil) && (was.Guesses == nil || *was.Guesses == *is.Guesses)
+		if was.Solved != is.Solved || was.HardMode != is.HardMode || !sameGuesses {
+			edited[playerID.Int64] = true
+		}
+	}
+	return edited, rows.Err()
 }
