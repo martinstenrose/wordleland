@@ -1348,5 +1348,6 @@
   "notif.player.changedSub": "%s: %s är nu %s",
   "notif.player.more.one": "1 ändring till av en spelare",
   "notif.player.more.other": "%d ändringar till av spelare",
-  "notif.player.moreSub": "Alla finns i aktivitetsloggen."
+  "notif.player.moreSub": "Alla finns i aktivitetsloggen.",
+  "puzzle.unrankedNow": "inte längre rankad"
 }
