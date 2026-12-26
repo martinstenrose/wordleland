@@ -540,7 +540,7 @@
   "admin.inviteHint": "They pick their own password. The link works for 7 days.",
   "admin.inviteSent": "Invitation sent.",
   "admin.invitePending": "Invited %s · the link works until %s",
-  "admin.inviteLanguage": "Language",
+  "admin.inviteLanguage": "Language of the invitation",
   "admin.error.noMail": "This installation has no mail server, so invitations cannot be sent.",
   "admin.error.emailHasAccount": "That address already has an account. Link it above instead.",
   "admin.error.alreadyLinked": "That player already has a login.",

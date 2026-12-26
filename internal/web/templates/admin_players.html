@@ -186,14 +186,21 @@
                    whenever somebody renamed a row. */}}
               <form method="post" action="/admin/players/{{.Slug}}/invite" class="form settings-form invite-form">
                 <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-                <span class="field-row">
-                  <input type="email" name="invite_email" placeholder="{{$.T.T "signin.emailPlaceholder"}}" required aria-label="{{$.T.T "signin.email"}}">
-                  {{/* The invitation's language, and the one the account
-                       starts in: the recipient's, not the admin's. */}}
-                  <select name="locale" aria-label="{{$.T.T "admin.inviteLanguage"}}">
+                {{/* Each on its own line under its own label. Side by side
+                     they were two unlabelled boxes, and the narrower one
+                     read as part of the address. */}}
+                <label class="field">
+                  <span class="field-label">{{$.T.T "signin.email"}}</span>
+                  <input type="email" name="invite_email" placeholder="{{$.T.T "signin.emailPlaceholder"}}" required>
+                </label>
+                {{/* The invitation's language, and the one the account
+                     starts in: the recipient's, not the admin's. */}}
+                <label class="field">
+                  <span class="field-label">{{$.T.T "admin.inviteLanguage"}}</span>
+                  <select name="locale">
                     {{range $.Languages}}<option value="{{.Code}}"{{if eq .Code $.InviteLocale}} selected{{end}}>{{.Label}}</option>{{end}}
                   </select>
-                </span>
+                </label>
                 <div class="actions with-hint">
                   <button class="btn small" type="submit">{{symbol "send" 17}}<span>{{$.T.T "admin.invite.send"}}</span></button>
                   <span class="field-hint">{{$.T.T "admin.inviteHint"}}</span>

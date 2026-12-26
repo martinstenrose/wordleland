@@ -3522,6 +3522,7 @@ a.roster-row:hover { background: var(--glass-hover); }
 .danger-box.column { flex-direction: column; align-items: stretch; }
 .editor-actions { margin-top: 0; padding-top: 4px; gap: 8px; }
 .editor-actions .btn { height: 44px; padding: 0 22px; border-radius: 22px; }
+.invite-form select { width: 100%; }
 .invite-form select { height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text); font: inherit; font-size: 14px; }
 .btn.secondary.danger { color: var(--color-danger); }
 .editor-placeholder {
