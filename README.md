@@ -406,7 +406,7 @@ Tags published, by trigger:
   the full commit SHA, and moves `latest`. The `v` is a git tag convention
   and is dropped from the image tag, which is what every registry does and
   what `docker pull` reads naturally.
-- **A push to `main`** — publishes `testing` and the full commit SHA, so
+- **A push to `main`** — publishes `main` and the full commit SHA, so
   there's always an image for the tip of the branch without cutting a
   release. Only the latest push in a burst is actually built: pushing to
   main cancels any build already running for main, so several merges
@@ -414,7 +414,7 @@ Tags published, by trigger:
   each.
 - **The Run workflow button** on the repository's Actions tab, against any
   branch — publishes that branch's name and the full commit SHA. Running it
-  against `main` publishes `testing`, same as a normal push.
+  against `main` publishes `main`, same as a normal push.
 
 Only a version tag ever moves `latest`: deploying `latest` should never pick
 up whatever was last merged or pushed by hand.
@@ -817,7 +817,7 @@ green throughout.
 The version there is stamped into the binary at image build time, so it
 describes the container you are actually looking at rather than the tag you
 believe you deployed. A published image reports its release or the rolling
-`testing` tag, with the commit beside it; a locally built one reports `dev`,
+`main` tag, with the commit beside it; a locally built one reports `dev`,
 since the build context excludes `.git` and has nothing to read a commit
 from. `wordleland version` prints the same string without opening a browser.
 

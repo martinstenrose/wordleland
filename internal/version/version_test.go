@@ -2,8 +2,8 @@ package version
 
 import "testing"
 
-// The commit is the half that identifies a rolling build: "testing" names a
-// moving target, and "testing (2352757)" names one image.
+// The commit is the half that identifies a rolling build: "main" names a
+// moving target, and "main (2352757)" names one image.
 func TestStringIdentifiesTheBuild(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
@@ -20,8 +20,8 @@ func TestStringIdentifiesTheBuild(t *testing.T) {
 			// The case the whole package exists for. Without the hash this
 			// says only that somebody merged something, at some point.
 			name:    "the rolling tag",
-			version: "testing", commit: "84eff81fedcba9876543210",
-			want: "testing (84eff81)",
+			version: "main", commit: "84eff81fedcba9876543210",
+			want: "main (84eff81)",
 		},
 		{
 			name:    "an unstamped local build",
@@ -81,7 +81,7 @@ func stamp(t *testing.T, v, c string) {
 func TestShortIsTheCommitWhenThereIsOne(t *testing.T) {
 	t.Parallel()
 
-	stamp(t, "testing", "7b50be9c1d2e3f4")
+	stamp(t, "main", "7b50be9c1d2e3f4")
 	if got := Short(); got != "7b50be9" {
 		t.Errorf("Short() = %q, want the short commit", got)
 	}
