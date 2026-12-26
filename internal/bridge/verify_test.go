@@ -246,3 +246,36 @@ func TestReportAlwaysRecordsTheVerdict(t *testing.T) {
 		t.Errorf("Problem = %q, want the new one", st.Verification.Problem)
 	}
 }
+
+// signal-cli-rest-api 0.102 lists accounts as objects where 0.101 listed
+// bare numbers. Reading only the old shape failed to parse the new one, and
+// a check that cannot be read is retried quietly for ever.
+func TestVerifyReadsBothShapesOfTheAccountList(t *testing.T) {
+	t.Parallel()
+	for name, body := range map[string]string{
+		"numbers": `["+46700000000"]`,
+		"objects": `[{"number":"+46700000000","aci":"11111111-1111-4111-8111-111111111111"}]`,
+		"no aci":  `[{"number":"+46700000000","aci":null}]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/accounts", func(w http.ResponseWriter, r *http.Request) {
+				w.Write([]byte(body))
+			})
+			mux.HandleFunc("/v1/groups/", func(w http.ResponseWriter, r *http.Request) {
+				w.Write([]byte(oneGroup))
+			})
+			srv := httptest.NewServer(mux)
+			t.Cleanup(srv.Close)
+
+			got, err := newVerifier(srv.URL, "+46700000000", "c2FtcGxlLWdyb3VwLWlk").check(context.Background())
+			if err != nil {
+				t.Fatalf("check: %v", err)
+			}
+			if !got.OK() {
+				t.Errorf("verification = %+v, want it confirmed", got)
+			}
+		})
+	}
+}
