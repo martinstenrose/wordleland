@@ -10,6 +10,7 @@ import (
 
 	"github.com/martinstenrose/wordleland/internal/stats"
 	"github.com/martinstenrose/wordleland/internal/store"
+	"github.com/martinstenrose/wordleland/internal/wordle"
 )
 
 // searchHit is one result: a name to show, where it goes, and what marks
@@ -129,7 +130,8 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, prefix str
 // search matches players by name or slug, the app's own destinations by
 // their label in the reader's own language — so a Swedish reader searching
 // "månader" finds Months the same way an English reader finds it by typing
-// "month" — and a puzzle by its number. An empty query shows the top of
+// "month" — and a puzzle by its number or by its date (see search_date.go).
+// An empty query shows the top of
 // each group, which is what both the bare /search page and the overlay's
 // opening state want: a query nobody has typed into yet should not look
 // broken.
@@ -184,19 +186,56 @@ func (s *Server) search(ctx context.Context, query, prefix string, readOnly, isA
 
 	// A number is a puzzle, when it is one that has been played; nothing
 	// typed yet offers today's.
-	n := board.CurrentPuzzle
-	if m := puzzleQuery.FindStringSubmatch(needle); m != nil {
-		n, _ = strconv.Atoi(m[1])
-	} else if needle != "" {
-		n = 0
-	}
-	if n >= 1 && n <= board.CurrentPuzzle {
+	puzzleHit := func(n int, byDate bool) {
+		if n < 1 || n > board.CurrentPuzzle || len(found.Puzzles) >= searchResultCap {
+			return
+		}
 		hit := searchHit{Icon: "tag", Label: t.T("search.puzzle", t.Puzzle(n)), Href: puzzlePath(prefix, n), Meta: t.T("nav.view.today")}
 		if ago := board.CurrentPuzzle - n; ago > 0 {
 			hit.Meta = t.TN("search.daysAgo", ago)
 		}
+		// Asked for by date, the answer says which day it took that to be:
+		// "24/12" with no year is a guess the reader should be able to see.
+		if date, err := wordle.DateForPuzzle(n); err == nil && byDate {
+			hit.Meta = longDate(t, date)
+		}
 		hit.Before = hit.Label
 		found.Puzzles = append(found.Puzzles, hit)
+	}
+
+	// A date is a puzzle too, and part of one is the days and months it
+	// could be — see search_date.go. Only what the group has played: no
+	// day or month from before its first result.
+	earliest := board.CurrentPuzzle
+	for _, res := range results {
+		if res.PuzzleNo < earliest {
+			earliest = res.PuzzleNo
+		}
+	}
+	began, _ := wordle.DateForPuzzle(earliest)
+	dates := datesFor(needle, s.monthNames(), time.Now().In(time.Local), searchResultCap)
+	for _, ym := range dates.Months {
+		if ym.Year < began.Year() || (ym.Year == began.Year() && ym.Month < began.Month()) || len(found.Pages) >= searchResultCap {
+			continue
+		}
+		label := t.T("month."+strconv.Itoa(int(ym.Month))) + " " + strconv.Itoa(ym.Year)
+		found.Pages = append(found.Pages, searchHit{
+			Icon: symbolFor[viewMonths], Label: label, Before: label, Meta: t.T("nav.view.months"),
+			Href: viewPath(prefix, viewMonths) + "?month=" + strconv.Itoa(ym.Year) + "-" + strconv.Itoa(int(ym.Month)),
+		})
+	}
+	for _, date := range dates.Days {
+		if n := wordle.PuzzleForDate(date); n >= earliest {
+			puzzleHit(n, true)
+		}
+	}
+
+	switch m := puzzleQuery.FindStringSubmatch(needle); {
+	case m != nil:
+		n, _ := strconv.Atoi(m[1])
+		puzzleHit(n, false)
+	case needle == "":
+		puzzleHit(board.CurrentPuzzle, false)
 	}
 
 	return found, nil
