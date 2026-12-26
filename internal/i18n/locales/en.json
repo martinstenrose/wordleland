@@ -1348,5 +1348,6 @@
   "notif.player.changedSub": "%s: %s is now %s",
   "notif.player.more.one": "1 more change by a player",
   "notif.player.more.other": "%d more changes by players",
-  "notif.player.moreSub": "All of them are in the activity log."
+  "notif.player.moreSub": "All of them are in the activity log.",
+  "puzzle.unrankedNow": "no longer ranked"
 }

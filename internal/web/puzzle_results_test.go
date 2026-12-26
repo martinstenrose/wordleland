@@ -791,3 +791,42 @@ func TestOnlyALinkedPlayerHasARowOfTheirOwn(t *testing.T) {
 		t.Error("an admin who plays is given a player's row instead of the edit mode")
 	}
 }
+
+// Under a result, a player off the ranking is "not ranked yet" only if
+// that is ahead of them: somebody retired, or with nothing recent, is no
+// longer ranked.
+func TestThePuzzlePageSaysWhyAPlayerIsNotRanked(t *testing.T) {
+	t.Parallel()
+
+	srv, _, cookie, _ := dayFixture(t)
+	row := func(n int, slug string) string {
+		t.Helper()
+		body := fetchAs(t, srv, dayPath(n, ""), cookie).Body.String()
+		at := strings.Index(body, `href="/players/`+slug+`"`)
+		if at < 0 {
+			t.Fatalf("%s has no row on %d", slug, n)
+		}
+		return body[at : at+strings.Index(body[at:], "</li>")]
+	}
+
+	// Lapsed stopped months ago; thin has only just started.
+	var lapsedDay int
+	if err := srv.db.QueryRow(`SELECT MAX(puzzle_no) FROM results WHERE player_id = (SELECT id FROM players WHERE slug = 'lapsed')`).Scan(&lapsedDay); err != nil {
+		t.Fatalf("find lapsed's last day: %v", err)
+	}
+	if got := row(lapsedDay, "lapsed"); !strings.Contains(got, "no longer ranked") {
+		t.Errorf("a player with nothing recent is not said to be no longer ranked:\n%s", got)
+	}
+	n := currentPuzzle() - 2
+	if got := row(n, "thin"); !strings.Contains(got, "not ranked yet") {
+		t.Errorf("a player who has just started is not said to be not ranked yet:\n%s", got)
+	}
+
+	// Retired, the same player has the ranking behind them.
+	if _, err := srv.db.Exec(`UPDATE players SET active = 0 WHERE slug = 'thin'`); err != nil {
+		t.Fatalf("retire: %v", err)
+	}
+	if got := row(n, "thin"); !strings.Contains(got, "no longer ranked") {
+		t.Errorf("a retired player is not said to be no longer ranked:\n%s", got)
+	}
+}

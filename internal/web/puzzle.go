@@ -145,6 +145,12 @@ func (s *Server) renderPuzzle(w http.ResponseWriter, r *http.Request, status int
 	for _, p := range board.Ranked {
 		averages[p.ID] = p.Average
 	}
+	// lapsed is who has a history but nothing recent: off the ranking for
+	// having stopped, not for having barely started.
+	lapsed := make(map[int64]bool, len(board.Unranked))
+	for _, p := range board.Unranked {
+		lapsed[p.ID] = p.Reason == stats.ReasonNoRecentGames
+	}
 
 	edited, err := store.EditedResults(r.Context(), s.db, n)
 	if err != nil {
@@ -172,6 +178,11 @@ func (s *Server) renderPuzzle(w http.ResponseWriter, r *http.Request, status int
 			delta := float64(e.Guesses) - *avg
 			text, dir := formatDelta(t, &delta)
 			row.Sub, row.Direction = t.T("puzzle.against", text), dir
+		case !e.Active || lapsed[e.ID]:
+			// "Not ranked yet" under a result from two years ago, beside
+			// the name of somebody who has since left, promises a ranking
+			// that is behind them rather than ahead.
+			row.Sub = t.T("puzzle.unrankedNow")
 		default:
 			row.Sub = t.T("puzzle.unranked")
 		}
