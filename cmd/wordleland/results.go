@@ -3,9 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/martinstenrose/wordleland/internal/ingest"
 	"github.com/martinstenrose/wordleland/internal/store"
+	"github.com/martinstenrose/wordleland/internal/wordle"
 )
 
 func runResults(e *env, args []string) error {
@@ -22,6 +24,7 @@ func resultsSet(e *env, args []string) error {
 	guesses := fs.Int("guesses", 0, "guesses taken, 1-6")
 	failed := fs.Bool("failed", false, "the player did not solve it")
 	hardMode := fs.Bool("hard-mode", false, "played in hard mode")
+	grid := fs.String("grid", "", "the guesses as rows of g, y and n (green, yellow, neither), e.g. nynny/ggnyn/ggggg")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -50,6 +53,17 @@ func resultsSet(e *env, args []string) error {
 	if !*failed {
 		sub.Guesses = guesses
 	}
+	if *grid != "" {
+		// Rows are split on a slash, the way a grid is stored and the way
+		// one argument can carry several lines; a shell has no squares on
+		// its keyboard, so letters are the form to ask for. Whether the
+		// rows agree with the score is Enter's to refuse.
+		read, ok := wordle.ReadGrid(strings.ReplaceAll(*grid, "/", "\n"))
+		if !ok {
+			return errors.New("--grid must be rows of five letters, each g, y or n, separated by /")
+		}
+		sub.Grid = read
+	}
 
 	// Entered as the acting admin, which locks the row against later
 	// automated overwrites — the whole point of correcting by hand. The
@@ -58,7 +72,7 @@ func resultsSet(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	result := store.Result{Guesses: sub.Guesses, Solved: sub.Solved, HardMode: sub.HardMode}
+	result := store.Result{Guesses: sub.Guesses, Solved: sub.Solved, HardMode: sub.HardMode, Grid: string(sub.Grid)}
 
 	fmt.Fprintf(e.out, "%s %s for puzzle %d: %s.\n",
 		pastTense(outcome), target.Slug, *puzzle, describeResult(result))
@@ -70,6 +84,9 @@ func describeResult(r store.Result) string {
 	suffix := ""
 	if r.HardMode {
 		suffix = " (hard mode)"
+	}
+	if r.Grid != "" {
+		suffix += ", with its grid"
 	}
 	if !r.Solved {
 		return "failed" + suffix

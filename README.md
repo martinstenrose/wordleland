@@ -652,7 +652,10 @@ docker compose exec app /wordleland identity reassign \
   --source signal --external-id <uuid> --player other-player --move-results --dry-run
 
 # Corrections. A hand-entered value wins over anything the Signal bridge sends.
+# --grid is optional: the guesses as rows of g, y and n — green, yellow,
+# neither — joined by a slash, one row per guess.
 docker compose exec app /wordleland results set --player martin --puzzle 1893 --guesses 4 --hard-mode
+docker compose exec app /wordleland results set --player martin --puzzle 1893 --guesses 3 --grid nynny/ggnyn/ggggg
 docker compose exec app /wordleland results unset --player martin --puzzle 1893
 
 # Whether results are arriving and what the Signal bridge is doing: what

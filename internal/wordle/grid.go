@@ -111,3 +111,63 @@ func (g Grid) Agrees(solved bool, guesses int) bool {
 	}
 	return true
 }
+
+// ReadGrid reads a grid given on its own, with no header to say what the
+// score was: every line that is not blank is a row. A row is five squares
+// as a share draws them, or the five letters they are stored as, for a
+// keyboard with no squares on it. Anything else on any line and it is not
+// a grid.
+//
+// It does not check the grid against a score — there is none here. Agrees
+// holds it against one given.
+//
+// This is deliberately not how Parse reads a message: there a line of
+// letters after a header is somebody's comment, not a row.
+func ReadGrid(text string) (Grid, bool) {
+	var rows []string
+	for _, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		row, ok := "", false
+		if onlySquares(trimmed) {
+			row, ok = gridRow(trimmed)
+		} else {
+			row, ok = letterRow(trimmed)
+		}
+		if !ok {
+			return "", false
+		}
+		rows = append(rows, row)
+	}
+	if len(rows) == 0 {
+		return "", false
+	}
+	return Grid(strings.Join(rows, "/")), true
+}
+
+// onlySquares reports whether a line is squares and the spacing between
+// them and nothing else. gridRow lets a comment follow the fifth square,
+// which is right after a header and wrong for a grid typed on its own.
+func onlySquares(line string) bool {
+	for _, r := range line {
+		switch r {
+		case ' ', '\t', ' ', '️', '‍':
+			continue
+		}
+		if _, ok := squares[r]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// letterRow reads a row typed as its stored letters, in either case.
+func letterRow(line string) (string, bool) {
+	row := strings.ToLower(strings.ReplaceAll(line, " ", ""))
+	if len(row) != 5 || strings.Trim(row, "gyn") != "" {
+		return "", false
+	}
+	return row, true
+}
