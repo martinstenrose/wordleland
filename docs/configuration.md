@@ -39,7 +39,7 @@ for how to get them and what the bot does.
 | `SIGNAL_GROUP_ID` | | The bare base64 **`internal_id`** from `GET /v1/groups`, not the `group.<base64>` value called `id`, which is refused at boot. |
 | `SIGNAL_ANNOUNCE_DAYS` | `true` | Post the day's recap. |
 | `SIGNAL_ANNOUNCE_WEEKS` | `true` | Post the week's recap. |
-| `SIGNAL_ANNOUNCE_MONTHS` | `true` | Post the month's winner. |
+| `SIGNAL_ANNOUNCE_MONTHS` | `true` | Post the month's winner, and the year's after December's. |
 | `SIGNAL_REPLIES` | `true` | Answer messages that mention the bot. When `false`, the `ollama` container is not needed. |
 | `SIGNAL_LOCALE` | `en` | Language of everything the bot writes. One for the whole group. |
 | `LLM_MODEL` | `qwen2.5:3b` | Ollama name of the model that reads questions, pulled if missing. Larger models answer better and slower; on a CPU, 3B answers in seconds. |

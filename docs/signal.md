@@ -93,18 +93,21 @@ Put **`internal_id`**, not `id`, in `SIGNAL_GROUP_ID`, and the number in
 | Day | The best result, who posted first and last, notable events, and where the month stands. |
 | Week (Monday to Sunday) | The winner, last place among those who played at least five days, the group's average against the week before, and up to three extras. |
 | Month | The winner or winners, their average and the margin. |
+| Year | Whoever won the most months, the best month anybody had, and how many players and results there were. A shared month counts for each of its winners. |
 
 Each goes out when every active player has filed the last day's result, or just
 after midnight. Retired players, and anyone who has not posted for seven days,
 are not waited for. A day not played counts as an X in the week and the month.
 
 - **After an outage** the daily and weekly recaps catch up by one day or week
-  at most. Nothing is posted twice.
+  at most. The month's winner can still go out during the next month, and the
+  year's during January. Nothing is posted twice.
 - **The first time it runs**, nothing is posted about earlier days or weeks.
-- **A month without results** gets no post.
+- **A month without results** gets no post, nor does a year with fewer than two
+  months of them.
 
 Posts use the players' display names. Turn each kind off with its
-`SIGNAL_ANNOUNCE_*` variable.
+`SIGNAL_ANNOUNCE_*` variable; `SIGNAL_ANNOUNCE_MONTHS` covers the year too.
 
 ## Answering questions
 

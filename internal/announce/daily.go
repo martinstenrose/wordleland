@@ -144,7 +144,7 @@ func dailyDue(ctx context.Context, db *sql.DB, players []store.Player,
 }
 
 // fullHouse reports whether every active player has filed puzzle, and
-// somebody has: the early close all three announcements share.
+// somebody has: the early close all four announcements share.
 func fullHouse(players []store.Player, results []store.BoardResult, puzzle int) bool {
 	day := stats.ComputeToday(players, results, puzzle)
 	return len(day.Filed) > 0 && len(day.Missing) == 0

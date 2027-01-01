@@ -1,6 +1,6 @@
 // Package announce builds what the Signal bridge posts back into the group.
 //
-// There are three announcements, each a closure of the same shape — given the
+// There are four announcements, each a closure of the same shape — given the
 // current time, work out whether there is anything to say and say it — and
 // each restart-safe through a row it writes only after a send succeeds:
 //
@@ -10,10 +10,11 @@
 //     Sunday's, by the same rule.
 //   - NewMonthly posts the month's winner, right after the recaps of its
 //     last day, by the same rule again.
+//   - NewYearly posts the year's winner, right after December's.
 //
-// All three close the same way, and when they close together — a month
+// All four close the same way, and when they close together — a month
 // ending on a Sunday — they go out smallest first: the day, the week, the
-// month.
+// month, the year.
 //
 // It sits above internal/store, internal/stats and internal/i18n — none of
 // which the bridge package itself depends on — so bridge stays able to

@@ -116,3 +116,29 @@ func RecordWeekAnnouncement(ctx context.Context, q Querier, first int) error {
 	}
 	return nil
 }
+
+// YearAnnounced reports whether the bridge has already posted this year's
+// winner.
+func YearAnnounced(ctx context.Context, q Querier, year int) (bool, error) {
+	var n int
+	err := q.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM signal_year_announcements WHERE year = ?`,
+		year,
+	).Scan(&n)
+	if err != nil {
+		return false, fmt.Errorf("check year announcement: %w", err)
+	}
+	return n > 0, nil
+}
+
+// RecordYearAnnouncement marks a year as announced, after the send, for the
+// same reason RecordMonthAnnouncement does.
+func RecordYearAnnouncement(ctx context.Context, q Querier, year int) error {
+	if _, err := q.ExecContext(ctx,
+		`INSERT INTO signal_year_announcements (year) VALUES (?)`,
+		year,
+	); err != nil {
+		return fmt.Errorf("record year announcement: %w", err)
+	}
+	return nil
+}

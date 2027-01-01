@@ -86,4 +86,7 @@ var pluralArgs = map[string]func(n int) []any{
 	"months.award.climbed":    func(n int) []any { return []any{n, "Aug"} },
 	"board.h2h.sub":           func(n int) []any { return []any{n, 2, "Alma", "0.12"} },
 	"board.h2h.subRecent":     func(n int) []any { return []any{n, 2, "Alma", "0.12"} },
+	"announce.year.margin":    func(n int) []any { return []any{"Alma", "2026", n, "Bo", 1} },
+	"announce.year.shared":    func(n int) []any { return []any{"Alma and Bo", "2026", n} },
+	"announce.year.alone":     func(n int) []any { return []any{"Alma", "2026", n} },
 }

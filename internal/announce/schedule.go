@@ -25,7 +25,7 @@ const dailyRunMinute = 1
 type waitFunc func(context.Context, time.Duration) bool
 
 // RunMidnight checks once on start, then just after every local midnight,
-// which is the "whichever comes first" backstop: a day, week or month whose
+// which is the "whichever comes first" backstop: a day, week, month or year whose
 // players have all filed its last puzzle is already posted by then and
 // recorded, so the midnight run finds nothing.
 //
@@ -38,8 +38,8 @@ type waitFunc func(context.Context, time.Duration) bool
 // the day before startup as done when nothing has ever been announced, so a
 // fresh deployment opens with the puzzle the group is currently playing.
 //
-// check is the day's, the week's and the month's checks joined, in that
-// order: a week and a month close at a midnight like any day, and when they
+// check is the day's, the week's, the month's and the year's checks joined,
+// in that order: they all close at a midnight like any day, and when they
 // close together the smallest goes first.
 //
 // A failure is retried by the next live result, not by a tight loop here:

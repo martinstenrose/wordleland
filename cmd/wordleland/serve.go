@@ -198,7 +198,7 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 	}
 
 	var supervisor *bridge.Supervisor
-	var monthly, daily, weekly func(context.Context, time.Time) error
+	var monthly, daily, weekly, yearly func(context.Context, time.Time) error
 	var announcer bridge.Announcer
 	var respond bridge.Responder
 	var client *bridge.Client
@@ -260,6 +260,7 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 			if bridgeCfg.AnnounceMonths {
 				monthly = announce.NewMonthly(db, cats, bridgeCfg.AnnounceLocale,
 					bridgeCfg.AnnounceDays, bridgeCfg.AnnounceWeeks, send)
+				yearly = announce.NewYearly(db, cats, bridgeCfg.AnnounceLocale, send)
 			}
 			// One Announcer, every check. Each reports "nothing to do" as a
 			// nil error, so running them all after every message is how any
@@ -267,8 +268,8 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 			// Joined rather than short-circuited: a failing check must not
 			// cost the others their post. Smallest first, which is what lets
 			// the last result of a month ending on a Sunday post the day, the
-			// week and the month, in that order.
-			announcer = joinChecks(daily, weekly, monthly)
+			// week and the month, in that order, and the year after December.
+			announcer = joinChecks(daily, weekly, monthly, yearly)
 		}
 
 		b, err := bridge.New(*bridgeCfg, client, deliver, announcer, respond, logger)
@@ -319,8 +320,8 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 				"on", "a message that mentions the bot")
 		}
 
-		// One run just after midnight for all three, in the Announcer's
-		// order: the day, the week and the month all close at a midnight.
+		// One run just after midnight for all four, in the Announcer's
+		// order: day, week, month and year all close at a midnight.
 		if announcer != nil {
 			wg.Add(1)
 			go func() {
@@ -328,7 +329,7 @@ func runServe(ctx context.Context, args []string, dbPath string, out io.Writer) 
 				announce.RunMidnight(ctx, announcer, logger)
 			}()
 			logger.Info("announcement scheduler started", "at", "00:01",
-				"day", daily != nil, "week", weekly != nil, "month", monthly != nil,
+				"day", daily != nil, "week", weekly != nil, "month", monthly != nil, "year", yearly != nil,
 				"early", "posted as soon as every active player has filed",
 				"on_start", "checks once now, to catch up a midnight missed while down")
 		}

@@ -38,7 +38,7 @@ type Bridge struct {
 	SignalGroupID string
 
 	// AnnounceMonths posts the month's winner back into the group when a
-	// month closes. Default on: once SIGNAL_ACCOUNT and SIGNAL_GROUP_ID are
+	// month closes, and the year's after December's. Default on: once SIGNAL_ACCOUNT and SIGNAL_GROUP_ID are
 	// set at all, this is the behaviour that was asked for. The escape
 	// hatch is for someone who wants the bridge to receive without the bot
 	// ever speaking in the group.
