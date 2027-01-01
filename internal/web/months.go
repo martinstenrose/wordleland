@@ -118,53 +118,11 @@ type monthsPage struct {
 	Rows []monthRow
 	Thin []monthRow
 
-	Season     []seasonRow
-	SeasonCols []seasonCol
-	// SeasonYears switches the season between years, nil when the board
-	// has only the one.
-	SeasonYears []chromeOpt
-	SeasonTitle string
-	SeasonHint  string
+	Season seasonCard
 
 	// Awards are the month's four smaller titles, under its headline.
 	Awards []monthAward
-	// SeasonLine says who leads the season, when anybody has won a month.
-	SeasonLine string
-
-	Empty bool
-}
-
-// seasonCol heads one month of the season grid, and is the way to it.
-type seasonCol struct {
-	Label string
-	Href  string
-	On    bool
-}
-
-// seasonRow is one player's season, pre-formatted.
-type seasonRow struct {
-	Name    string
-	Href    string
-	Wins    int
-	Podiums int
-	// Summary is the phone's line beside the name: times in the top three
-	// and average place — two figures, so it fits beside a long name.
-	Summary string
-	Marks   []seasonMark
-}
-
-type seasonMark struct {
-	// Label is the finishing place, or a dot where they were not ranked —
-	// which is not the same as finishing last. A win carries the trophy
-	// instead of a 1.
-	Label   string
-	Won     bool
-	Podium  bool
-	Running bool
-	// On is the month the page has open.
-	On    bool
-	Href  string
-	Title string
+	Empty  bool
 }
 
 // handleMonths renders the month-by-month view.
@@ -332,86 +290,9 @@ func (s *Server) handleMonths(w http.ResponseWriter, r *http.Request, prefix, bo
 	page.Awards = monthAwards(ch.T, months, selected, page.Running, prefix,
 		stats.MonthAwardFigures(results, opts, m), stats.SeasonAverages(months, m.Year))
 
-	// The season is the selected month's year. A board that spans more
-	// than one has a switch between them, each year opening on its latest
-	// month; one that does not has nothing to switch.
-	var yearMonths []stats.Month
-	for _, ym := range months {
-		if ym.Year == m.Year {
-			yearMonths = append(yearMonths, ym)
-		}
-	}
-	for _, ym := range months {
-		if n := len(page.SeasonYears); n == 0 || page.SeasonYears[n-1].Label != strconv.Itoa(ym.Year) {
-			page.SeasonYears = append(page.SeasonYears, chromeOpt{
-				Label: strconv.Itoa(ym.Year), Href: urlWith(r, "month", monthKey(ym)), On: ym.Year == m.Year,
-			})
-		}
-	}
-	if len(page.SeasonYears) < 2 {
-		page.SeasonYears = nil
-	}
-	page.SeasonTitle = ch.T.T("months.season")
-	if m.Year != now.Year() {
-		page.SeasonTitle = ch.T.T("months.seasonYear", strconv.Itoa(m.Year))
-	}
-	page.SeasonHint = ch.T.T("months.seasonPlaces", strconv.Itoa(m.Year))
-	months = yearMonths
-
-	season := stats.ComputeSeason(months, now)
-	for i := len(months) - 1; i >= 0; i-- {
-		page.SeasonCols = append(page.SeasonCols, seasonCol{
-			Label: shortMonthName(ch.T, months[i].Month),
-			Href:  urlWith(r, "month", monthKey(months[i])),
-			On:    monthKey(months[i]) == monthKey(m),
-		})
-	}
-	mostWins := 0
-	var leadersOfSeason []string
-	for _, row := range season.Rows {
-		view := seasonRow{Name: row.Name, Href: prefix + "/players/" + row.Slug, Wins: row.Wins, Podiums: row.Podiums}
-		places, sum := 0, 0
-		for mi, mark := range row.Marks {
-			// Marks run oldest first, as the columns do.
-			key := ""
-			if idx := len(months) - 1 - mi; idx >= 0 && idx < len(months) {
-				key = monthKey(months[idx])
-			}
-			cell := seasonMark{Label: "·", Won: mark.Won, Running: mark.Running, Href: urlWith(r, "month", key), On: key == monthKey(m)}
-			if mark.Rank > 0 {
-				cell.Label = ch.T.Integer(mark.Rank)
-				cell.Podium = mark.Rank <= 3
-				if !mark.Running {
-					places++
-					sum += mark.Rank
-				}
-			}
-			cell.Title = ch.T.T("month."+strconv.Itoa(int(mark.Month))) + " " + strconv.Itoa(mark.Year)
-			view.Marks = append(view.Marks, cell)
-		}
-		if places > 0 {
-			view.Summary = ch.T.T("months.seasonSummary", ch.T.Integer(row.Podiums), ch.T.Decimal(float64(sum)/float64(places), 1))
-		}
-		switch {
-		case row.Wins > mostWins:
-			mostWins, leadersOfSeason = row.Wins, []string{row.Name}
-		case row.Wins == mostWins && row.Wins > 0:
-			leadersOfSeason = append(leadersOfSeason, row.Name)
-		}
-		page.Season = append(page.Season, view)
-	}
-	switch {
-	case mostWins == 0:
-	case len(leadersOfSeason) == 1:
-		page.SeasonLine = ch.T.TP("months.seasonLeader", mostWins, leadersOfSeason[0], mostWins)
-	default:
-		page.SeasonLine = ch.T.TP("months.seasonShared", mostWins, joinList(ch.T, leadersOfSeason), mostWins)
-	}
-	// The design ends the line with what is left of the year, while it is
-	// this year: the months after the running one.
-	if left := 12 - int(now.Month()); page.SeasonLine != "" && m.Year == now.Year() && left > 0 {
-		page.SeasonLine += " " + ch.T.TN("months.seasonToGo", left)
-	}
+	page.Season = seasonCardFor(ch.T, months, m, now, prefix, func(key string) string {
+		return urlWith(r, "month", key)
+	})
 
 	if !readOnly {
 		if !s.issueChromeToken(w, r, &page.chrome) {

@@ -325,7 +325,9 @@ func TestMonthNamesAreLocalised(t *testing.T) {
 			continue
 		}
 		checked++
-		if !strings.Contains(sv, swedish) {
+		// In either case: May's abbreviation is the whole word, and the
+		// season heads a column "Maj".
+		if !strings.Contains(strings.ToLower(sv), swedish) {
 			t.Errorf("%s is not rendered as %q under ?lang=sv", english, swedish)
 		}
 		if strings.Contains(sv, english) && english != swedish {
@@ -905,7 +907,7 @@ func TestRunningMonthReadsAsUnfinished(t *testing.T) {
 
 // The month view against the design: the running month's leader carries the
 // rising glyph and a finished month's winner the trophy, and the season card
-// has its line of places, its wins and a legend for the tiles.
+// has its columns of figures and a legend for the tiles.
 func TestMonthViewMatchesTheDesign(t *testing.T) {
 	t.Parallel()
 
@@ -915,7 +917,7 @@ func TestMonthViewMatchesTheDesign(t *testing.T) {
 	slug, _, _ := store.EnsureShareSlug(context.Background(), srv.db)
 
 	body := fetchAs(t, srv, "/share/"+slug+"/months", nil).Body.String()
-	for _, want := range []string{"Season so far", "place per month", "Won", "Top three", "Other place", "Running"} {
+	for _, want := range []string{"Season", "Wins", "Top three", "Avg place", "Won", "Running"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the season card is missing %q", want)
 		}

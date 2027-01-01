@@ -1649,6 +1649,17 @@ down:
 - **Ties are compared in the hundredths a figure is shown in**, so two
   players who read the same share it.
 
+**The season is twelve columns, whatever has been played.** One column per
+played month stretched January across the card on a phone and drew every
+year differently. A month from before the board began and one still to come
+are the same empty place, and neither is a link. Its figures, top threes
+and average place, are over finished months, though
+`stats.SeasonRow.Podiums` counts the running one and still orders the rows:
+a running month's places are not results yet, and the two figures have to
+describe the same months. Between a phone and the width the design draws,
+where the last two columns would squeeze the name out, the line under the
+name says them instead.
+
 **Month names**: the catalogue's abbreviation where a row of months has to
 fit — the month pills, the season's columns, chart and heat-map labels, the
 "vs Aug" heading — and the name in full wherever a date is read, "27

@@ -150,50 +150,53 @@
   {{end}}
 </section>
 
-{{if .Season}}
+{{with .Season}}{{if .Rows}}
   <section class="card season-card">
     <div class="season-head">
-      <h2 class="today-list-title">{{.SeasonTitle}}</h2>
-      {{with .SeasonYears}}
+      <h2 class="today-list-title">{{.Title}}</h2>
+      {{with .Years}}
         <nav class="head-seg season-years" aria-label="{{$.T.T "months.seasonYears"}}" {{$.InPlace}}>
           {{range $i, $y := .}}<a id="season-year-{{$i}}" class="{{if .On}}on{{end}}" href="{{.Href}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
         </nav>
       {{end}}
-      <span class="today-list-hint">{{.SeasonHint}}</span>
     </div>
-    {{with .SeasonLine}}<p class="season-line filled">{{symbol "workspace_premium" 17}}<span>{{.}}</span></p>{{end}}
-    {{/* A grid of places: a row per player, a column per month, the month
-         open on the page outlined. A win carries a trophy, the top three the
-         accent's wash, a month still running an outline. Every tile is the
-         way to its month, and like every link that stays on the page it
-         keeps the scroll (see app.js). */}}
-    <div class="season-grid" style="--months: {{len .SeasonCols}}">
-      <div class="season-row season-cols" {{.InPlace}}>
+    {{with .Line}}<p class="season-line filled">{{symbol "workspace_premium" 17}}<span>{{.}}</span></p>{{end}}
+    {{/* A grid of places: a row per player and the year's twelve months,
+         whatever has been played. The month open on the page is picked out
+         in the heading and ringed in the rows. A win carries a trophy, the
+         top three the accent's wash, a month still running a dot over its
+         column and outlined tiles. Every tile of a played month is the way
+         to it; a month with no results is an empty place and no link. */}}
+    <div class="season-grid">
+      <div class="season-row season-cols" {{$.InPlace}}>
         <span></span>
-        {{range $i, $c := .SeasonCols}}<a id="season-col-{{$i}}" class="season-col{{if .On}} on{{end}}" href="{{.Href}}">{{.Label}}</a>{{end}}
-        <span class="right season-wins-head">{{.T.T "months.wins"}}</span>
+        {{range $i, $c := .Cols}}{{if .Href}}<a id="season-col-{{$i}}" class="season-col{{if .On}} on{{end}}{{if .Running}} running{{end}}" href="{{.Href}}" aria-label="{{.Name}}"{{if .On}} aria-current="true"{{end}}>{{else}}<span class="season-col none">{{end}}<span class="season-col-short">{{.Short}}</span><span class="season-col-letter" aria-hidden="true">{{.Letter}}</span>{{if .Href}}</a>{{else}}</span>{{end}}{{end}}
+        <span class="season-figure-head">{{$.T.T "months.wins"}}</span>
+        <span class="season-figure-head season-wide">{{$.T.T "months.topThree"}}</span>
+        <span class="season-figure-head season-wide">{{$.T.T "months.avgPlace"}}</span>
       </div>
-      {{range $r, $row := .Season}}
+      {{range $r, $row := .Rows}}
         <div class="season-row">
           <span class="season-name">
             <a class="player" href="{{.Href}}">{{.Name}}</a>
             {{with .Summary}}<span class="season-summary">{{.}}</span>{{end}}
           </span>
           {{range $c, $m := .Marks}}
-            <a id="season-{{$r}}-{{$c}}" {{$.InPlace}} class="season-tile{{if .Running}} running{{else if .Won}} won{{else if .Podium}} podium{{end}}{{if .On}} on{{end}}" href="{{.Href}}" title="{{.Title}}">{{if and .Won (not .Running)}}<span class="filled">{{symbol "trophy" 13}}</span>{{else}}{{.Label}}{{end}}</a>
+            {{if .Href}}<a id="season-{{$r}}-{{$c}}" {{$.InPlace}} class="season-tile{{if .Gap}} gap{{end}}{{if .Running}} running{{end}}{{if .Won}} won{{else if .Podium}} podium{{end}}{{if .On}} on{{end}}" href="{{.Href}}" title="{{.Title}}">{{if .Won}}<span class="filled">{{symbol "trophy" 14}}</span>{{else}}{{.Label}}{{end}}</a>{{else}}<span class="season-tile none"></span>{{end}}
           {{end}}
           <span class="season-wins num{{if .Wins}} some{{end}}"><span class="season-wins-icon filled">{{symbol "trophy" 15}}</span>{{$.T.Integer .Wins}}</span>
+          <span class="season-figure season-wide num">{{.Podiums}}</span>
+          <span class="season-figure season-wide num">{{.Place}}</span>
         </div>
       {{end}}
     </div>
     <ul class="season-legend">
-      <li><span class="season-tile won"></span>{{.T.T "months.legend.won"}}</li>
-      <li><span class="season-tile podium"></span>{{.T.T "months.topThree"}}</li>
-      <li><span class="season-tile"></span>{{.T.T "months.legend.other"}}</li>
-      <li><span class="season-tile running"></span>{{.T.T "months.legend.running"}}</li>
+      <li><span class="season-tile won" aria-hidden="true"><span class="filled">{{symbol "trophy" 11}}</span></span>{{$.T.T "months.legend.won"}}</li>
+      <li><span class="season-tile podium" aria-hidden="true">2</span>{{$.T.T "months.topThree"}}</li>
+      <li><span class="season-tile running podium" aria-hidden="true">1</span>{{$.T.T "months.legend.running"}}</li>
     </ul>
   </section>
-{{end}}
+{{end}}{{end}}
 
 {{end}}
 </div>
