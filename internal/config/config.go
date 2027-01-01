@@ -97,7 +97,8 @@ type Config struct {
 	PendingRetention time.Duration
 
 	// LogLevel controls verbosity, from LOG_LEVEL. Info by default; Debug is
-	// a troubleshooting setting, not a normal one — see README.md.
+	// a troubleshooting setting, not a normal one — see
+	// docs/configuration.md.
 	LogLevel slog.Level
 
 	// AdminEmail and AdminPassword create the first administrator on a

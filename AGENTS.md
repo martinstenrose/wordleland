@@ -86,12 +86,15 @@ rate limiting, the two-step login — are commented where they happen.
   not in this repository, arguments that span several packages, and the
   things deliberately not built. Read it before changing how scores are
   counted, how identities resolve, or anything in auth.
-- `README.md` is for whoever runs this, the owner included: what it does,
-  how to run it, what every variable means, and what goes wrong. Written for
-  a stranger, because the owner is one too a year later. Read it before
-  touching configuration, the deploy, or a CLI verb — those are what it
-  documents, and a change there that leaves it stale is the same mistake as
-  leaving `docs/decisions.md` stale.
+- `README.md` and the guides it links to in `docs/` are for whoever runs
+  this, the owner included: what it does, how to run it, what every variable
+  means, and what goes wrong. Written for a stranger, because the owner is
+  one too a year later. The README stays short — what this is, a quick start
+  and an index — and the detail goes in the guide for its topic:
+  `configuration.md`, `deployment.md`, `signal.md`, `administration.md`,
+  `monitoring.md` or `development.md`. Read the relevant one before touching
+  configuration, the deploy, or a CLI verb: a change there that leaves it
+  stale is the same mistake as leaving `docs/decisions.md` stale.
 - This file is for whoever works on the code, human or agent: how the
   project is built, why it is built that way, and the standing constraints.
 - Neither is a place for who the owner is or what else they run. A rule that
@@ -183,8 +186,9 @@ written.**
   a reader would otherwise have to reverse-engineer from data not in this
   repository. Also when something moves out of "Known problems", so the
   file does not keep warning about a thing that is fixed.
-- `README.md` — when running or operating it changes: a variable, a volume,
-  a command, a workflow.
+- The guides in `docs/` — when running or operating it changes: a variable,
+  a volume, a command, a workflow. `README.md` only when the quick start or
+  the index does.
 - A comment, when the reason is local to the code it explains.
 
 Do not restate what the code already says. A comment or a doc line that
