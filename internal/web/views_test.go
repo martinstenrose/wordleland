@@ -939,18 +939,25 @@ func TestSeasonMarksReadAtAGlance(t *testing.T) {
 
 	srv := testServer(t)
 	seedBoard(t, srv)
-	seedCompletedWinningMonth(t, srv)
+	target := seedCompletedWinningMonth(t, srv)
 	slug, _, _ := store.EnsureShareSlug(context.Background(), srv.db)
 
-	body := fetchAs(t, srv, "/share/"+slug+"/months", nil).Body.String()
-	season, ok := sectionOf(body, `<div class="season-grid"`, `<ul class="season-legend">`)
-	if !ok {
-		t.Fatal("there is no season grid")
+	// Each from a page of its own: early in a year the month that was won
+	// and the month still running are in different seasons.
+	grid := func(query string) string {
+		t.Helper()
+		body := fetchAs(t, srv, "/share/"+slug+"/months"+query, nil).Body.String()
+		season, ok := sectionOf(body, `<div class="season-grid"`, `<ul class="season-legend">`)
+		if !ok {
+			t.Fatal("there is no season grid")
+		}
+		return season
 	}
+	season := grid(fmt.Sprintf("?month=%d-%d", target.Year(), target.Month()))
 	if !strings.Contains(season, `class="season-tile won`) || !strings.Contains(season, symbolPaths["trophy"][0]) {
 		t.Error("no trophy marks a monthly win")
 	}
-	if !strings.Contains(season, `class="season-tile running`) {
+	if !strings.Contains(grid(""), `class="season-tile running`) {
 		t.Error("the running month is not marked as running")
 	}
 }

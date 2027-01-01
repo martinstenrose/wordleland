@@ -2122,19 +2122,41 @@ func TestBrowserTheGridsControlsRedrawItInPlace(t *testing.T) {
 	}
 }
 
+// seedTwoMonthSeason gives last year two finished months and returns the
+// path that opens the later one. The season shown is one calendar year's,
+// so at the start of a year the seeded board's own recent weeks have no
+// other month in theirs to go to.
+func seedTwoMonthSeason(t *testing.T, site *site) string {
+	t.Helper()
+	p, err := store.PlayerBySlug(context.Background(), site.srv.db, "harda")
+	if err != nil {
+		t.Fatalf("PlayerBySlug: %v", err)
+	}
+	year := time.Now().Year() - 1
+	for _, month := range []time.Month{time.March, time.April} {
+		for day := 1; day <= 3; day++ {
+			seedResult(t, site.srv, p.ID, wordle.PuzzleForDate(time.Date(year, month, day, 0, 0, 0, 0, time.Local)), 3, true)
+		}
+	}
+	return fmt.Sprintf("/months?month=%d-%d", year, time.April)
+}
+
 // Choosing a month redraws the months page in place: its pill, its column
 // in the season, a tile in the season. The page's view is replaced, the
 // document is not, nothing cross-fades, and the address is the one the
 // control names.
 func TestBrowserChoosingAMonthRedrawsThePageInPlace(t *testing.T) {
 	site := newSite(t)
+	months := seedTwoMonthSeason(t, site)
 	p := site.open(newBrowser(t), desktopWidth)
-	p.Navigate(site.base + "/months")
+	p.Navigate(site.base + months)
 	p.Eval(`(() => { const start = document.startViewTransition.bind(document);
 		window.__fades = 0;
 		document.startViewTransition = (...a) => { window.__fades++; return start(...a); };
 		window.__alive = 1; document.querySelector("main").__same = true; return true; })()`)
-	for _, selector := range []string{"a.month-pill:not(.on)", "a.season-col:not(.on)", "a.season-tile:not(.on)"} {
+	// The pill last: it goes to another year, whose season may have only the
+	// one month.
+	for _, selector := range []string{"a.season-col:not(.on)", "a.season-tile:not(.on)", "a.month-pill:not(.on)"} {
 		want := p.String(fmt.Sprintf(`new URL(document.querySelector(%q).href).search`, selector))
 		p.Eval(`document.querySelector("#months-view").__stale = true; true`)
 		p.Click(selector)
@@ -2188,6 +2210,7 @@ func TestBrowserAViewSpacesItsSectionsAsThePageDoes(t *testing.T) {
 // table, for a player's name.
 func TestBrowserALinkToTheSamePageKeepsTheScroll(t *testing.T) {
 	site := newSite(t)
+	months := seedTwoMonthSeason(t, site)
 	p := site.open(newBrowser(t), phoneWidth)
 
 	press := func(path, selector string) (before, after float64) {
@@ -2219,7 +2242,7 @@ func TestBrowserALinkToTheSamePageKeepsTheScroll(t *testing.T) {
 		// the seeded board too short to have scrolled at all.
 		{"/leaderboard", `label:has(#rule-missed)`},
 		{"/grid", ".head-seg a:not(.on)"},
-		{"/months", "a.season-tile:not(.on)"},
+		{months, "a.season-tile:not(.on)"},
 	} {
 		before, after := press(tt.path, tt.selector)
 		if before < 100 {
