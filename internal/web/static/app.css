@@ -2409,51 +2409,68 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 .month-fails { color: var(--color-danger); }
 .month-table.card > .month-thin { padding: 16px 24px 20px; border-top: 1px solid var(--color-sep); }
 
-/* The season: a grid of places, a row per player and a column per month. */
+/* The season: a grid of places, a row per player and a column for each of
+   the year's twelve months, then their wins, top threes and average place. */
 .season-card.card { padding: 18px 18px 16px; border-radius: var(--radius-card); overflow: visible; }
 .season-card.card > * { padding: 0; }
-.season-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.season-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .season-card.card > .season-line {
   display: flex; align-items: center; gap: 8px;
   margin: 10px 0 0; padding: 9px 12px;
   border-radius: 12px; background: var(--color-tint); color: var(--color-accent);
   font-size: 13px; font-weight: 600;
 }
-/* --months is the number of month columns, set on the element by the
-   template; one column until it is. */
-.season-grid { --months: 1; margin-top: 14px; }
+.season-grid { margin-top: 14px; }
 .season-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(var(--months), 40px) 50px;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) repeat(12, 34px) 52px 72px 116px;
+  column-gap: 6px;
   align-items: center;
   min-height: 46px;
   border-top: 1px solid var(--color-sep);
 }
-.season-cols { min-height: 0; padding-bottom: 8px; border-top: 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.season-col { padding: 2px 0; border-radius: 5px; text-align: center; color: var(--color-muted); text-decoration: none; }
+.season-cols { min-height: 0; padding-bottom: 8px; border-top: 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--color-muted); }
+.season-col { position: relative; padding: 3px 0; border-radius: 6px; text-align: center; color: var(--color-muted); text-decoration: none; }
+.season-col.none { opacity: .45; }
 .season-col.on { background: var(--color-text); color: var(--color-canvas); }
-.season-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.season-col.running::after { content: ""; position: absolute; top: -5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--color-accent); }
+.season-col-letter { display: none; }
+.season-figure-head { text-align: right; }
+.season-name { display: flex; flex-direction: column; min-width: 0; }
 .season-name .player { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .season-summary { display: none; font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .season-tile {
-  display: inline-flex; align-items: center; justify-content: center; justify-self: center;
-  width: 32px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 28px; border-radius: 7px;
   background: var(--color-surface-raised); color: var(--color-muted);
-  font-size: 12px; font-weight: 700; text-decoration: none;
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none;
 }
 .season-tile.won { background: var(--color-accent); color: var(--color-on-accent); }
 .season-tile.podium { background: color-mix(in srgb, var(--color-accent) 42%, var(--color-surface-raised)); color: var(--color-text); }
-.season-tile.running { background: none; border: 1.5px solid var(--color-accent); color: var(--color-accent); }
-.season-tile.on { outline: 1.5px solid var(--color-text); outline-offset: 1px; }
-.season-wins { display: flex; align-items: center; justify-content: flex-end; gap: 2px; font-size: 15px; font-weight: 800; }
+.season-tile.gap { background: none; }
+.season-tile.none { background: none; box-shadow: inset 0 0 0 1px var(--color-sep); }
+.season-tile.running { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-muted) 45%, transparent); color: var(--color-text-80); }
+.season-tile.running.podium { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent); }
+/* The open month's ring stands in for a running month's outline, so a tile
+   that is both never has two borders. */
+.season-tile.on { outline: 2px solid var(--color-text); outline-offset: 1px; }
+.season-tile.running.on { box-shadow: none; }
+.season-wins, .season-figure { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 14px; font-weight: 600; }
+.season-wins { color: var(--color-muted); }
+.season-wins.some { font-size: 15px; font-weight: 800; color: inherit; }
 .season-wins-icon { display: none; }
-.season-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--color-muted); }
+.season-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; font-size: 12px; color: var(--color-muted); }
+.season-card.card > .season-legend { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--color-sep); }
 .season-legend li { display: flex; align-items: center; gap: 6px; }
-.season-legend .season-tile { width: 16px; height: 16px; }
+.season-legend .season-tile { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
 
 @media (max-width: 1000px) {
   .month-leads { width: 300px; }
+  /* Too narrow for the last two columns beside twelve months and a name:
+     the line under the name says them instead. */
+  .season-row { grid-template-columns: minmax(0, 1fr) repeat(12, 34px) 52px; }
+  .season-wide { display: none; }
+  .season-summary { display: block; }
 }
 @media (max-width: 860px) {
   .month-pill-who { display: none; }
@@ -2475,17 +2492,19 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
   .month-table.card > .month-thin { padding: 14px 16px 16px; }
 
   /* A phone: the name, the summary and the wins on one line, and the
-     months' tiles the full width under it. */
-  .season-row { grid-template-columns: repeat(var(--months), minmax(0, 1fr)) 34px; gap: 6px 3px; min-height: 0; padding: 10px 0; }
-  .season-name { grid-row: 1; grid-column: 1 / -2; flex-direction: row; align-items: baseline; gap: 8px; }
-  .season-name .player { flex: none; font-size: 15px; }
-  .season-wins { grid-row: 1; grid-column: -2 / -1; }
+     year the full width under it, each month headed by its letter. A
+     player with no wins has no count rather than a zero. */
+  .season-row { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px 3px; min-height: 0; padding: 11px 0; }
   .season-cols { padding: 0 0 4px; font-size: 10px; }
-  .season-cols > span:first-child, .season-wins-head { display: none; }
-  .season-summary { display: block; min-width: 0; }
-  .season-tile { width: 100%; height: 22px; font-size: 11px; }
-  .season-wins { font-size: 15px; color: var(--color-border); }
-  .season-wins.some { color: var(--color-accent); }
+  .season-cols > span:first-child, .season-figure-head, .season-col-short { display: none; }
+  .season-col { padding: 6px 0; }
+  .season-col-letter { display: inline; }
+  .season-name { grid-row: 1; grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; padding-right: 44px; }
+  .season-name .player { flex: 0 1 auto; font-size: 15px; }
+  .season-summary { flex: 1 1 0; min-width: 0; }
+  .season-tile { grid-row: 2; }
+  .season-wins { display: none; }
+  .season-wins.some { display: flex; grid-row: 1; grid-column: 10 / -1; color: var(--color-accent); }
   .season-wins-icon { display: flex; }
 }
 
@@ -4041,7 +4060,6 @@ a.head-step:hover { background: var(--color-surface-raised); }
 .month-award-who a:hover, .month-award-who a:focus-visible { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
 .month-award-what { font-size: 12px; color: var(--color-muted); }
 .season-years { margin-left: auto; }
-.season-years + .today-list-hint { margin-left: 0; }
 @media (max-width: 860px) {
   .month-awards {
     display: block; overflow: hidden;
