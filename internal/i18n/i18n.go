@@ -128,6 +128,16 @@ func (t Translator) TN(key string, n int) string {
 	return t.T(key+".other", n)
 }
 
+// TP is TN for a sentence that carries more than its count: n picks the
+// form, and the arguments are passed as given, n among them wherever the
+// sentence puts it.
+func (t Translator) TP(key string, n int, args ...any) string {
+	if n == 1 {
+		return t.T(key+".one", args...)
+	}
+	return t.T(key+".other", args...)
+}
+
 // Rotating is the translator with a memory for Vary, so a line said with
 // it comes out in its next wording each time. Copies share the memory.
 func (t Translator) Rotating() Translator {

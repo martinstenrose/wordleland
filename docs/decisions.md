@@ -2013,6 +2013,16 @@ already answers "does this deployment talk to Signal"; this answers "does
 the bot ever speak in the group," for someone who wants results flowing in
 without the bridge ever posting back.
 
+**The year's winner is whoever won the most months**, and follows
+December's own message. It is the season on Months, said once it is over,
+so the two cannot name different people. A month won jointly is a whole win
+for each of its winners there, and so here; the wins can then add up to
+more than twelve, and the message says how many months were shared rather
+than leaving a reader to do the sum. Level on wins is a shared year: the
+podiums that order the season below the wins are not offered as a
+tiebreak. It has no variable of its own, because a year counted in months
+makes no sense to a group that is not told the months.
+
 ## The day's recap
 
 The second thing the bot says in the group, and the first that happens more
