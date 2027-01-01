@@ -11,7 +11,7 @@ import (
 
 // notInCompose are the variables the app reads that compose.yml does not
 // pass on, deliberately: each is fixed by the compose file itself, and set
-// only to run outside it. See README.md.
+// only to run outside it. See docs/configuration.md.
 var notInCompose = []string{"SIGNAL_API_URL", "LLM_URL"}
 
 // compose.yml lists each variable app gets by name, so a variable added

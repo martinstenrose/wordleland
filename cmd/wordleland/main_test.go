@@ -396,7 +396,7 @@ func TestAsIsAGlobalFlag(t *testing.T) {
 	}
 }
 
-// Every flag reads the same way wherever it is named: help, errors, README.
+// Every flag reads the same way wherever it is named: help, errors, docs.
 func TestHelpUsesOneFlagConvention(t *testing.T) {
 	c := backfillCLI(t)
 

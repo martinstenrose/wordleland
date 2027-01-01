@@ -185,7 +185,7 @@ func (e envelope) message(account string, logger *slog.Logger) (Message, bool) {
 		// be a DM; at the traffic this bot sees that costs nothing.
 		// signal-cli's text is sanitised like every other remote string.
 		logger.Warn("signal could not decrypt a message; if this repeats for one sender, "+
-			"their results are being lost — see README, \"A player's results stop arriving\"",
+			"their results are being lost — see docs/monitoring.md, \"A player's results stop arriving\"",
 			"sender", e.Envelope.SourceUUID, "type", sanitizeRemote(x.Type),
 			"error", sanitizeRemote(x.Message))
 		return Message{}, false

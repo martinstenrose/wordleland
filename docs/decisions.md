@@ -555,7 +555,7 @@ point their behaviour becomes fully correlated, since the same name hashes
 to the same persona. This is a real, if narrow, consequence of the
 stateless design rather than a bug to fix: the documented workflow already
 says not to re-seed onto an existing roster (see the "Running a staging
-instance" section of README.md), and a fix would mean the roster knowing
+instance" section of `docs/deployment.md`), and a fix would mean the roster knowing
 its eventual, database-unique slug before any player row exists, which it
 cannot today.
 

@@ -283,7 +283,7 @@ func flagSet(e *env, name string) *flag.FlagSet {
 }
 
 // printFlags lists a verb's flags with the same double dash the errors, the
-// README and the global help use.
+// docs and the global help use.
 //
 // It exists because flag.PrintDefaults prints a single dash and cannot be
 // told otherwise. Both forms parse identically, so this is about the help

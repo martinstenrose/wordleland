@@ -37,9 +37,9 @@ const (
 // that is what the process is doing.
 type Setting struct {
 	// Name is the environment variable, which is also how it is written in
-	// the README and in the installation's .env. It is not translated: it
-	// is an identifier, and an admin comparing this screen against a file
-	// needs the two to match character for character.
+	// docs/configuration.md and in the installation's .env. It is not
+	// translated: it is an identifier, and an admin comparing this screen
+	// against a file needs the two to match character for character.
 	Name  string
 	Value string
 	Kind  SettingKind
