@@ -236,6 +236,9 @@ func TestSettingsEmailChangeWaitsForConfirmation(t *testing.T) {
 	if fresh.PendingEmail == nil || *fresh.PendingEmail != "new@example.tld" {
 		t.Errorf("PendingEmail = %v", fresh.PendingEmail)
 	}
+	if body := fetchAs(t, srv, "/settings", session).Body.String(); !strings.Contains(body, "old@example.tld. new@example.tld is waiting to be confirmed.") {
+		t.Error("the settings do not say which address is waiting")
+	}
 
 	// Following the link promotes it.
 	link := string(sent["new@example.tld"])
@@ -371,10 +374,11 @@ func TestUnknownLanguageIsIgnored(t *testing.T) {
 	}
 }
 
-// One page of three cards, as the design has it: how you appear, how you
-// sign in, and the second step. The addresses the tabs it replaced had show
-// the same page, so a link somebody kept still lands.
-func TestSettingsIsOnePageOfThreeCards(t *testing.T) {
+// How you appear and how you sign in, as the design has it, with a page for
+// each thing that asks for a password and none of it here. The addresses of
+// the tabs there once were show the same page, so a link somebody kept still
+// lands.
+func TestSettingsHasNoPasswordField(t *testing.T) {
 	t.Parallel()
 
 	srv := testServer(t)
@@ -388,16 +392,24 @@ func TestSettingsIsOnePageOfThreeCards(t *testing.T) {
 		t.Fatalf("LinkPlayer: %v", err)
 	}
 
-	for _, path := range []string{"/settings", "/settings/account", "/settings/security"} {
+	for _, path := range []string{
+		"/settings", "/settings/account", "/settings/security",
+		"/settings?picture=upload", "/settings?confirm=codes", "/settings?setup=totp",
+	} {
 		body := fetchAs(t, srv, path, session).Body.String()
 		for _, want := range []string{
 			`id="profile"`, `action="/settings/name"`,
-			`id="sign-in"`, `action="/settings/email"`, `action="/settings/password"`,
-			`id="two-step"`, `href="/settings?setup=totp#two-step"`,
+			`id="sign-in"`, `href="/settings/email"`, `href="/settings/password"`,
+			`href="/settings/two-step"`,
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: does not carry %s", path, want)
 			}
+		}
+		// One would have a password manager open over the page, whatever
+		// the reader came for.
+		if strings.Contains(body, `type="password"`) {
+			t.Errorf("%s: has a password field", path)
 		}
 	}
 }
@@ -443,5 +455,43 @@ func TestChangingTheAddressLandsBackOnItsTab(t *testing.T) {
 	}
 	if got := rec.Header().Get("Location"); got != "/settings?notice=email#sign-in" {
 		t.Errorf("Location = %q, want the sign-in card", got)
+	}
+}
+
+// The address and the password are each changed on a page of their own, and a
+// form turned down comes back to it, not to the settings.
+func TestTheSignInFormsHaveTheirOwnPages(t *testing.T) {
+	t.Parallel()
+
+	srv := testServer(t)
+	srv.mailer = auth.NewMailer("smtp.example.tld", "587", "", "", "wordle@example.tld")
+	_, session := settingsUser(t, srv, "reader@example.tld", testPassword, false)
+
+	for path, other := range map[string]string{
+		"/settings/email":    "/settings/password",
+		"/settings/password": "/settings/email",
+	} {
+		open := fetchAs(t, srv, path, session)
+		refused := postSettings(t, srv, path, url.Values{
+			"email": {"new@example.tld"}, "current": {"wrong"}, "password": {"wrong"},
+		}, session)
+		if open.Code != http.StatusOK || refused.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s = %d, and %d when refused", path, open.Code, refused.Code)
+		}
+		for _, body := range []string{open.Body.String(), refused.Body.String()} {
+			if !strings.Contains(body, `action="`+path+`"`) || strings.Contains(body, `action="`+other+`"`) ||
+				strings.Contains(body, `id="profile"`) {
+				t.Errorf("%s does not show its one form alone", path)
+			}
+		}
+		if !strings.Contains(open.Body.String(), `value="reader@example.tld" autocomplete="username"`) {
+			t.Errorf("%s does not tell a password manager whose password it is", path)
+		}
+		if !strings.Contains(refused.Body.String(), "not your current password") {
+			t.Errorf("%s does not say why it was refused", path)
+		}
+		if got := fetchAs(t, srv, path, nil).Code; got == http.StatusOK {
+			t.Errorf("%s opens without a sign-in", path)
+		}
 	}
 }

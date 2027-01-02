@@ -198,7 +198,7 @@ func (s *Server) handleSettingsRecoveryCodes(w http.ResponseWriter, r *http.Requ
 	// Codes are a way past the second factor, so there has to be a second
 	// factor for them to be a way past.
 	if !user.HasTOTP {
-		http.Redirect(w, r, "/settings", http.StatusSeeOther)
+		http.Redirect(w, r, "/settings/two-step", http.StatusSeeOther)
 		return
 	}
 	// A wrong password leaves the question open, with the old codes still

@@ -774,7 +774,7 @@ func TestPartialIsOnlyForTheCardsAScriptBorrows(t *testing.T) {
 	}
 }
 
-// Setting an authenticator up from Settings happens in the two-step card,
+// Setting an authenticator up from Settings happens on its two-step page,
 // as the design has it: the code to scan and the form beside it, a wrong
 // code sent back with the same secret so nothing has to be scanned again,
 // and on the right one the recovery codes, shown once, in the same card.
@@ -785,7 +785,7 @@ func TestSettingsSetsAnAuthenticatorUpInPlace(t *testing.T) {
 	seedLogin(t, srv, "player@example.tld", false)
 	_, cookies := login(t, srv, "player@example.tld", testPassword)
 
-	page, cookies := getWith(t, srv, "/settings?setup=totp", cookies)
+	page, cookies := getWith(t, srv, "/settings/two-step?setup=totp", cookies)
 	body := page.Body.String()
 	for _, mark := range []string{`class="setup-qr" src="data:image/png;base64,`, `action="/enroll-totp"`, `name="from" value="settings"`, `name="code"`} {
 		if !strings.Contains(body, mark) {
@@ -803,7 +803,7 @@ func TestSettingsSetsAnAuthenticatorUpInPlace(t *testing.T) {
 	if wrong.Code != http.StatusUnauthorized {
 		t.Fatalf("a wrong code = %d, want 401", wrong.Code)
 	}
-	if !strings.Contains(wrong.Body.String(), `id="two-step"`) || !strings.Contains(strings.ReplaceAll(wrong.Body.String(), " ", ""), secret) {
+	if !strings.Contains(wrong.Body.String(), `class="setup-qr"`) || !strings.Contains(strings.ReplaceAll(wrong.Body.String(), " ", ""), secret) {
 		t.Error("a wrong code did not come back to the same setup on the settings page")
 	}
 
@@ -815,7 +815,7 @@ func TestSettingsSetsAnAuthenticatorUpInPlace(t *testing.T) {
 	if !strings.Contains(done, `<ol class="setup-codes">`) || strings.Count(done, "<li><code>") != 10 {
 		t.Error("the recovery codes are not shown in the card")
 	}
-	if !strings.Contains(done, `href="/settings?notice=totp-on#two-step"`) {
+	if !strings.Contains(done, `href="/settings/two-step?notice=totp-on"`) {
 		t.Error("there is no way on from the codes")
 	}
 }

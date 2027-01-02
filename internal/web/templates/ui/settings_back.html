@@ -1,0 +1,11 @@
+{{/* The head of a page one step in from the settings, with the way back where
+     other pages have their eyebrow. Data: {T, Title, Sub}. */}}
+{{define "settings-back"}}
+<header class="page-head">
+  <div class="page-head-id">
+    <a class="page-eyebrow page-back" href="/settings">{{symbol "chevron_left" 18}}<span>{{.T.T "settings.title"}}</span></a>
+    <h1 class="page-title">{{.Title}}</h1>
+    <p class="page-sub">{{.Sub}}</p>
+  </div>
+</header>
+{{end}}

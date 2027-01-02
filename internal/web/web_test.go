@@ -781,6 +781,7 @@ func TestEveryControlIsOneOfTheFour(t *testing.T) {
 	button := regexp.MustCompile(`<button[^>]*class="([^"]*)"`)
 	for _, path := range []string{
 		"/", "/forgot-password", "/settings", "/settings/account", "/settings/security",
+		"/settings/email", "/settings/password", "/settings/two-step",
 		"/admin/settings", "/admin/settings?confirm=slug", "/admin/pending", "/admin/players/harda",
 	} {
 		body := fetchAs(t, srv, path, session).Body.String()
@@ -855,7 +856,7 @@ func TestADestructiveActAsksBeforeItActs(t *testing.T) {
 	// The openers.
 	for _, tt := range []struct{ page, opens string }{
 		{"/admin/settings", "/admin/settings?confirm=slug"},
-		{"/settings/security", "/settings?confirm=rotate"},
+		{"/settings/two-step", "/settings/two-step?confirm=rotate"},
 	} {
 		rec, _ := getWith(t, srv, tt.page, cookies)
 		body := rec.Body.String()
@@ -877,7 +878,7 @@ func TestADestructiveActAsksBeforeItActs(t *testing.T) {
 	// a form is a control too.
 	for _, tt := range []struct{ page, want string }{
 		{"/admin/settings?confirm=slug", `class="btn danger"`},
-		{"/settings?confirm=rotate", `class="btn danger" href="/settings?setup=totp#two-step"`},
+		{"/settings/two-step?confirm=rotate", `class="btn danger" href="/settings/two-step?setup=totp"`},
 		{"/enroll-totp", `class="btn danger"`},
 	} {
 		rec, _ := getWith(t, srv, tt.page, cookies)
@@ -887,7 +888,7 @@ func TestADestructiveActAsksBeforeItActs(t *testing.T) {
 	}
 
 	rec, _ := getWith(t, srv, "/enroll-totp", cookies)
-	if !strings.Contains(rec.Body.String(), `<a class="btn secondary" href="/settings/security">`) {
+	if !strings.Contains(rec.Body.String(), `<a class="btn secondary" href="/settings/two-step">`) {
 		t.Error("the replacement has no Cancel beside the control it declines")
 	}
 
@@ -896,9 +897,9 @@ func TestADestructiveActAsksBeforeItActs(t *testing.T) {
 	// nothing to decline either, so its one button fills the card.
 	seedLogin(t, srv, "player@example.tld", false)
 	_, plain := login(t, srv, "player@example.tld", testPassword)
-	rec, _ = getWith(t, srv, "/settings/security", plain)
+	rec, _ = getWith(t, srv, "/settings/two-step", plain)
 	body := rec.Body.String()
-	at := strings.Index(body, `href="/settings?setup=totp`)
+	at := strings.Index(body, `href="/settings/two-step?setup=totp`)
 	if at < 0 {
 		t.Fatal("an account without two-factor is not offered it")
 	}

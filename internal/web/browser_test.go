@@ -2467,3 +2467,22 @@ func TestBrowserChangingAPictureDoesNotMoveThePage(t *testing.T) {
 		}
 	}
 }
+
+// Each page behind the sign-in card is as wide as the phone and no wider:
+// one that scrolls sideways takes the bar's account orb off the screen with
+// it. And the way to change something stays beside what it changes.
+func TestBrowserTheSignInPagesFitAPhone(t *testing.T) {
+	site := newSite(t)
+	p := site.open(newBrowser(t), phoneWidth)
+	for _, path := range []string{"/settings", "/settings/email", "/settings/password", "/settings/two-step", "/settings/two-step?confirm=codes"} {
+		p.Navigate(site.base + path)
+		if over := p.Number(`document.documentElement.scrollWidth`) - phoneWidth; over > 0 {
+			t.Errorf("%s is %vpx wider than the phone", path, over)
+		}
+	}
+	p.Navigate(site.base + "/settings")
+	if n := p.Number(`[...document.querySelectorAll("#sign-in .setting-row")].filter(r =>
+		r.querySelector(".btn").getBoundingClientRect().top < r.querySelector(".setting-row-id").getBoundingClientRect().bottom).length`); n != 3 {
+		t.Errorf("%v of the 3 sign-in rows keep their button beside the text", n)
+	}
+}

@@ -718,12 +718,12 @@ func TestAPlayerCanTurnTwoFactorOff(t *testing.T) {
 
 	// The control is an outlined red link that only opens the question —
 	// nothing is turned off by pressing it.
-	page, cookies := getWith(t, srv, "/settings/security", cookies)
-	if !strings.Contains(page.Body.String(), `href="/settings?confirm=totp#two-step"`) {
+	page, cookies := getWith(t, srv, "/settings/two-step", cookies)
+	if !strings.Contains(page.Body.String(), `href="/settings/two-step?confirm=totp"`) {
 		t.Fatal("the security screen does not offer to turn two-factor off")
 	}
 
-	asked, cookies := getWith(t, srv, "/settings/security?confirm=totp", cookies)
+	asked, cookies := getWith(t, srv, "/settings/two-step?confirm=totp", cookies)
 	body := asked.Body.String()
 	if !strings.Contains(body, `action="/settings/totp/disable" class="danger-box column"`) {
 		t.Error("the question is not asked in the box that answers it")
@@ -760,7 +760,7 @@ func TestAPlayerCanTurnTwoFactorOff(t *testing.T) {
 	}
 	// And the session that made the decision still works: every one of them
 	// proved both factors when it was granted.
-	if rec, _ := getWith(t, srv, "/settings/security", cookies); rec.Code != http.StatusOK {
+	if rec, _ := getWith(t, srv, "/settings/two-step", cookies); rec.Code != http.StatusOK {
 		t.Errorf("the session that turned it off = %d, want %d", rec.Code, http.StatusOK)
 	}
 }
@@ -775,7 +775,7 @@ func TestTurningTwoFactorOffNeedsThePassword(t *testing.T) {
 
 	_, cookies := login(t, srv, "player@example.tld", testPassword)
 	_, cookies = enrol(t, srv, cookies)
-	csrf, cookies := getCSRF(t, srv, "/settings/security?confirm=totp", cookies)
+	csrf, cookies := getCSRF(t, srv, "/settings/two-step?confirm=totp", cookies)
 
 	for _, password := range []string{"", "not-the-password"} {
 		rec := postForm(t, srv, "/settings/totp/disable", url.Values{
@@ -784,6 +784,9 @@ func TestTurningTwoFactorOffNeedsThePassword(t *testing.T) {
 		}, cookies)
 		if rec.Code == http.StatusSeeOther {
 			t.Errorf("password %q: two-factor was turned off", password)
+		}
+		if !strings.Contains(rec.Body.String(), `action="/settings/totp/disable"`) {
+			t.Errorf("password %q: the question was closed rather than asked again", password)
 		}
 		reloaded, _ := store.UserByID(context.Background(), srv.db, user.ID)
 		if !reloaded.HasTOTP {
@@ -806,14 +809,14 @@ func TestAnAdminCannotTurnTwoFactorOff(t *testing.T) {
 	_, cookies := login(t, srv, "admin@example.tld", testPassword)
 	_, cookies = enrol(t, srv, cookies)
 
-	page, cookies := getWith(t, srv, "/settings/security?confirm=totp", cookies)
+	page, cookies := getWith(t, srv, "/settings/two-step?confirm=totp", cookies)
 	body := page.Body.String()
 	if strings.Contains(body, "/settings/totp/disable") {
 		t.Error("the security screen offers an admin a way to turn two-factor off")
 	}
 	// The replacement is still offered: an admin changing phones is the
 	// ordinary case, and it is the same enrolment everybody else gets.
-	if !strings.Contains(body, `href="/settings?confirm=rotate#two-step"`) {
+	if !strings.Contains(body, `href="/settings/two-step?confirm=rotate"`) {
 		t.Error("an admin is not offered a way to rotate their secret")
 	}
 
