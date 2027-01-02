@@ -4441,6 +4441,8 @@ a.b-cmp.on { background: var(--color-accent); border-color: var(--color-accent);
    their glyph, as the design has them; each opens a question in the card. */
 .settings-card .btn.secondary.danger { height: 40px; padding: 0 16px 0 13px; border-radius: 20px; border-color: color-mix(in srgb, var(--color-danger) 55%, transparent); }
 form.danger-box { margin: 0; }
+/* A card takes the side padding off what is directly in it. */
+.settings-card > .danger-box { padding: 12px 14px; }
 .danger-box-text { line-height: 1.45; }
 .danger-box.column > .danger-box-text { display: flex; align-items: flex-start; gap: 10px; }
 .danger-box.column > .danger-box-text > .sym { flex: none; color: var(--color-danger); }

@@ -2486,3 +2486,18 @@ func TestBrowserTheSignInPagesFitAPhone(t *testing.T) {
 		t.Errorf("%v of the 3 sign-in rows keep their button beside the text", n)
 	}
 }
+
+// A question in the two-step card is set in from the edge of its box, and its
+// password field is the one every other form has.
+func TestBrowserATwoStepQuestionIsDrawnAsAForm(t *testing.T) {
+	site := newSite(t)
+	p := site.open(newBrowser(t), phoneWidth)
+	p.Navigate(site.base + "/settings/two-step?confirm=codes")
+	const field = `document.querySelector(".danger-box input[type=password]").getBoundingClientRect()`
+	if in := p.Number(field + `.left - document.querySelector(".danger-box").getBoundingClientRect().left`); in < 10 {
+		t.Errorf("the field is %vpx in from the edge of its box", in)
+	}
+	if h := p.Number(field + `.height`); h < 40 {
+		t.Errorf("the field is %vpx high", h)
+	}
+}
