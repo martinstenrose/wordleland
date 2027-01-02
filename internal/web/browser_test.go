@@ -38,6 +38,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -45,6 +46,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/martinstenrose/wordleland/internal/picture"
 	"github.com/martinstenrose/wordleland/internal/store"
 	"github.com/martinstenrose/wordleland/internal/wordle"
 )
@@ -739,9 +741,13 @@ func TestBrowserTheTitleDoesNotMoveBetweenViews(t *testing.T) {
 		if (!h) return "{}";
 		const head = h.closest(".page-head, .card");
 		const r = h.getBoundingClientRect(), c = head.getBoundingClientRect(), s = getComputedStyle(h);
+		// A player's head has them in a circle before the name, by design.
+		// The name follows it, and everything else about it is unmoved.
+		const who = head.querySelector(".page-head-who > .avatar");
+		const past = who ? who.getBoundingClientRect().width + parseFloat(getComputedStyle(who.parentElement).columnGap) : 0;
 		return JSON.stringify({
 			kind: head.classList.contains("page-head") ? "page" : "card",
-			at: Math.round(r.left - c.left) + " " + Math.round(r.top - c.top),
+			at: Math.round(r.left - c.left - past) + " " + Math.round(r.top - c.top),
 			set: [s.fontSize, s.fontWeight, s.lineHeight, s.letterSpacing].join(" "),
 		});
 	})()`
@@ -2347,6 +2353,117 @@ func TestBrowserTheEmptyPendingGlyphIsCentred(t *testing.T) {
 		_ = json.Unmarshal([]byte(raw), &off)
 		if math.Abs(off[0]) > 0.5 || math.Abs(off[1]) > 0.5 {
 			t.Errorf("width %d: the glyph is %.1fpx, %.1fpx off its circle's centre", width, off[0], off[1])
+		}
+	}
+}
+
+// The upload form goes through htmx like every other, and a file is the one
+// thing it could leave behind without the markup showing it. The whole way:
+// choose, pick a cut, and the picture is in the bar, in the same document.
+func TestBrowserAPictureIsUploadedInPlace(t *testing.T) {
+	site := newSite(t)
+	p := site.open(newBrowser(t), phoneWidth)
+	p.Navigate(site.base + "/settings")
+	p.Eval(`window.__alive = 1; true`)
+	p.Click(`a[href^="/settings?picture=upload"]`)
+	p.WaitFor(`!!document.querySelector(".picture-form input[type=file]")`)
+
+	// A tall PNG, put in the field the way choosing one does.
+	p.Eval(`(async () => {
+		const c = document.createElement("canvas");
+		c.width = 60; c.height = 120;
+		c.getContext("2d").fillRect(0, 0, 60, 120);
+		const blob = await new Promise(done => c.toBlob(done, "image/png"));
+		const files = new DataTransfer();
+		files.items.add(new File([blob], "me.png", { type: "image/png" }));
+		document.querySelector(".picture-form input[type=file]").files = files.files;
+		window.__chosen = true;
+	})(); true`)
+	p.WaitFor(`window.__chosen === true`)
+	p.Click(".picture-form button[type=submit]")
+	p.WaitFor(`document.querySelectorAll(".picture-cut img").length === 3`)
+	p.WaitFor(`[...document.querySelectorAll(".picture-cut img")].every(i => i.complete && i.naturalWidth > 0)`)
+	if got := p.String(`document.querySelector(".picture-cut input:checked").value`); got != "top" {
+		t.Errorf("%q is picked beforehand, want the top", got)
+	}
+
+	p.Click(".picture-form button[type=submit]")
+	p.WaitFor(`(i => !!i && i.complete && i.naturalWidth > 0)(document.querySelector(".bar-picture"))`)
+	if alive := p.Number(`window.__alive || 0`); alive != 1 {
+		t.Error("uploading reloaded the document")
+	}
+	if wide := p.Number(`document.documentElement.scrollWidth - window.innerWidth`); wide > 0 {
+		t.Errorf("the page is %vpx wider than the phone", wide)
+	}
+	if errs := p.Errors(); len(errs) > 0 {
+		t.Errorf("console: %v", errs)
+	}
+}
+
+// A picture can be dropped anywhere on the upload field, which is drawn as
+// the place to drop it. Nothing of ours does it: the browser's own field
+// takes the file, so what is pinned is that the field is there to be hit.
+func TestBrowserAPictureCanBeDroppedOnTheField(t *testing.T) {
+	site := newSite(t)
+	p := site.open(newBrowser(t), desktopWidth)
+	file := filepath.Join(t.TempDir(), "me.png")
+	if err := os.WriteFile(file, testPNG(t, 20, 20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p.Navigate(site.base + "/settings?picture=upload")
+
+	// Near the far corner, well away from the button.
+	const field = `document.querySelector(".picture-form input[type=file]")`
+	p.Eval(field + `.scrollIntoView({block: "center"}); true`)
+	if h := p.Number(field + `.getBoundingClientRect().height`); h < 80 {
+		t.Errorf("the field is %vpx high, too thin to aim a file at", h)
+	}
+	x := p.Number(field + `.getBoundingClientRect().right - 20`)
+	y := p.Number(field + `.getBoundingClientRect().bottom - 8`)
+	for _, kind := range []string{"dragEnter", "dragOver", "drop"} {
+		p.call("Input.dispatchDragEvent", map[string]any{"type": kind, "x": x, "y": y,
+			"data": map[string]any{"items": []any{}, "files": []string{file}, "dragOperationsMask": 1}})
+	}
+	p.WaitFor(field + `.files.length === 1`)
+	p.Click(".picture-form button[type=submit]")
+	p.WaitFor(`!!document.querySelector(".bar-picture")`)
+}
+
+// Every step of changing a picture leaves the page where the reader has it:
+// the form opens under the button that was pressed, and the circle and the
+// words beside it stay put as the buttons go.
+func TestBrowserChangingAPictureDoesNotMoveThePage(t *testing.T) {
+	site := newSite(t)
+	remote := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(remote.Close)
+	site.srv.gravatar = picture.NewGravatar(remote.URL)
+
+	b := newBrowser(t)
+	for _, width := range []int{phoneWidth, desktopWidth} {
+		p := site.open(b, width)
+		p.Navigate(site.base + "/settings")
+		// Taller than any step of it, or a short one would move the page by
+		// leaving nothing to scroll.
+		p.Eval(`document.documentElement.style.minHeight = "3000px"; window.scrollTo(0, 40); true`)
+		const places = `[".picture .avatar", ".picture .field-label", ".picture .field-hint"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)).join(" ")`
+		before := p.String(places)
+		for _, step := range []struct{ press, until string }{
+			{`a[href^="/settings?picture=upload"]`, `!!document.querySelector(".picture-form input[type=file]")`},
+			{`.picture-or a`, `!!document.querySelector(".picture-form .picture-say")`},
+			{`.picture-form button[type=submit]`, `!!document.querySelector(".picture-form .note.error")`},
+			{`.picture-form .btn.secondary`, `!document.querySelector(".picture-form")`},
+		} {
+			p.Eval(`document.querySelector('` + step.press + `').click(); true`)
+			p.WaitFor(step.until)
+			// htmx scrolls once the swap has settled, a frame or two on.
+			p.Eval(`window.__frames = 0; (function f() { if (++window.__frames < 10) requestAnimationFrame(f); })(); true`)
+			p.WaitFor(`window.__frames === 10`)
+			if y := p.Number(`Math.round(window.scrollY)`); y != 40 {
+				t.Errorf("width %d: pressing %s moved the page from 40 to %v", width, step.press, y)
+			}
+			if now := p.String(places); now != before {
+				t.Errorf("width %d: pressing %s moved the circle and its words from %s to %s", width, step.press, before, now)
+			}
 		}
 	}
 }

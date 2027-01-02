@@ -260,6 +260,16 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request, slug, pref
 	page.RankPathDashed = template.HTML(dashedPath)
 
 	page.Section = ch.playerSwitcher(board, results, prefix, &player)
+	page.Section.Initial = initialOf(player.Name)
+	// Under the share link the initial is all there is: a picture's address
+	// answers only to somebody signed in.
+	if !readOnly {
+		pictures, err := store.PlayerPictures(r.Context(), s.db)
+		if err != nil {
+			s.logger.Error("list player pictures", "error", err)
+		}
+		page.Section.PictureHref = pictureHref(pictures[player.ID])
+	}
 
 	page.DeltaText, page.DeltaClass = formatDelta(t, player.Delta)
 

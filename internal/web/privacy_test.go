@@ -37,8 +37,8 @@ func TestPrivacyPageForAStranger(t *testing.T) {
 		t.Error("an anonymous visitor is offered the account menu")
 	}
 	// The text is the same one a member reads.
-	if !strings.Contains(body, `class="privacy-row"`) || strings.Count(body, `class="privacy-q"`) != 5 {
-		t.Error("the signed-out notice does not carry the five questions")
+	if !strings.Contains(body, `class="privacy-row"`) || strings.Count(body, `class="privacy-q"`) != 6 {
+		t.Error("the signed-out notice does not carry the six questions")
 	}
 }
 

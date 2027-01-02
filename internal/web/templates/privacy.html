@@ -1,7 +1,7 @@
 {{define "title"}}{{.T.T "privacy.title"}} — {{.T.T "app.name"}}{{end}}
 {{define "content"}}
 {{/* What this installation keeps and why: the page head with the intro as
-     its line, then a card of five questions, each a glyph and a heading
+     its line, then a card of six questions, each a glyph and a heading
      beside its answer on a wide window, above it on a phone. */}}
 {{if eq .Frame "auth"}}
 {{/* Signed out: one card in the sign-in frame, with its own heading and a
@@ -41,6 +41,10 @@
   <div class="privacy-row">
     <h2 class="privacy-q"><span class="privacy-icon">{{symbol "visibility" 18}}</span>{{.T.T "privacy.who.heading"}}</h2>
     <p>{{.T.T "privacy.who.body"}}</p>
+  </div>
+  <div class="privacy-row">
+    <h2 class="privacy-q"><span class="privacy-icon">{{symbol "account_circle" 18}}</span>{{.T.T "privacy.gravatar.heading"}}</h2>
+    <p>{{.T.T "privacy.gravatar.body"}}</p>
   </div>
   <div class="privacy-row">
     <h2 class="privacy-q"><span class="privacy-icon">{{symbol "cookie" 18}}</span>{{.T.T "privacy.cookies.heading"}}</h2>

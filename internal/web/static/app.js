@@ -688,6 +688,8 @@ var onPageChange = (function () {
     var parts = path.split("/");
     if (parts[1] === "players" || parts[1] === "puzzle") return parts[1];
     if (parts[1] === "admin" && parts[2] === "players") return "admin/players";
+    // Where the settings' own forms post to, and come back from when refused.
+    if (parts[1] === "settings" && /^(name|picture|gravatar)$/.test(parts[2] || "")) return "/settings";
     return path;
   }
   document.addEventListener("htmx:beforeSwap", function (event) {

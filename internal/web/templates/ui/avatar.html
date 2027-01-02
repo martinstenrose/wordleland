@@ -1,0 +1,5 @@
+{{/* A person in a circle: their picture, or their initial in the same circle.
+     Data is {Size, Href, Initial}; Size is "sm", "md", "lg" or "xl", and Href
+     is "" for no picture. Decoration beside a name that says who it is, so
+     hidden from a screen reader. */}}
+{{define "avatar"}}<span class="avatar {{.Size}}" aria-hidden="true">{{if .Href}}<img src="{{.Href}}" alt="">{{else}}{{.Initial}}{{end}}</span>{{end}}
