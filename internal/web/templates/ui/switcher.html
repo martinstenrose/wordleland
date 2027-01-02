@@ -17,6 +17,7 @@
      switcher type. */}}
 {{define "switcher"}}
 <header class="page-head">
+  {{if .Initial}}<div class="page-head-who">{{template "avatar" (dict "Size" "xl" "Href" .PictureHref "Initial" .Initial)}}{{end}}
   <div class="page-head-id">
     {{with .Eyebrow}}<p class="page-eyebrow">{{.}}</p>{{end}}
     {{if .Trait}}
@@ -29,6 +30,7 @@
     {{end}}
     {{with .Sub}}<p class="page-sub">{{.}}</p>{{end}}
   </div>
+  {{if .Initial}}</div>{{end}}
   {{with .Stats}}
     <dl class="head-stats">
       {{range .}}<div class="head-stat"><dt>{{.Label}}</dt><dd class="num">{{.Value}}</dd></div>{{end}}

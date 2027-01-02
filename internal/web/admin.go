@@ -43,6 +43,9 @@ type adminPlayerRow struct {
 	// latest result, "—" for none.
 	Login     string
 	LastScore string
+
+	// Initial and PictureHref draw the player beside their name.
+	Initial, PictureHref string
 }
 
 type adminPlayersPage struct {
@@ -117,6 +120,8 @@ func (p adminPlayersPage) NoticeText() string {
 		return p.T.T("admin.notice.senderUnlinked")
 	case "resetSent":
 		return p.T.T("admin.notice.resetSent", email)
+	case "pictureRemoved":
+		return p.T.T("admin.notice.pictureRemoved")
 	case "loginUnlinked":
 		return p.T.T("admin.notice.loginUnlinked", name)
 	case "loginDisabled":
@@ -147,10 +152,12 @@ type adminPlayerPanel struct {
 	store.Player
 
 	// Stats is the line under the name: puzzles, average, last score.
-	Stats    string
-	Initial  string
-	SlugBase string
-	Form     adminPlayerForm
+	Stats   string
+	Initial string
+	// PictureHref is the picture of the login they play as, "" for none.
+	PictureHref string
+	SlugBase    string
+	Form        adminPlayerForm
 
 	// Results points at where this player's results are changed: the page
 	// of the day each belongs to. Title says how many of the last two
@@ -254,10 +261,15 @@ func (s *Server) adminPlayersFor(w http.ResponseWriter, r *http.Request, chosen 
 		byID[u.ID] = u
 	}
 	linked := map[int64]bool{}
+	pictures, err := store.PlayerPictures(r.Context(), s.db)
+	if err != nil {
+		return adminPlayersPage{}, err
+	}
 
 	for _, p := range players {
 		row := adminPlayerRow{
 			Player: p, Games: games[p.ID], Average: "—", LastScore: "—",
+			Initial: initialOf(p.Name), PictureHref: pictureHref(pictures[p.ID]),
 			Href:     "/admin/players/" + p.Slug,
 			Selected: p.Slug == chosen,
 			Status:   t.T("admin.active"),
@@ -326,6 +338,7 @@ func (s *Server) adminPlayersFor(w http.ResponseWriter, r *http.Request, chosen 
 			panel.Results.Href = dayHref(gaps[0], panel.Slug)
 			panel.Results.Link = t.T("admin.results.gap")
 		}
+		panel.PictureHref = pictureHref(pictures[panel.ID])
 		page.Selected = panel
 	}
 	return page, nil
@@ -346,14 +359,9 @@ func (s *Server) adminPanel(r *http.Request, slug string, games map[int64]int, f
 			lastSeen = dayMonth(t, *f.LastPlayed)
 		}
 	}
-	initial := ""
-	for _, r := range player.Name {
-		initial = strings.ToUpper(string(r))
-		break
-	}
 	panel := &adminPlayerPanel{
 		Player:  player,
-		Initial: initial,
+		Initial: initialOf(player.Name),
 		Stats:   t.T("admin.player.stats", t.TN("player.games", games[player.ID]), average, lastSeen),
 		// Shown beside the slug field so an admin can see the address they
 		// are about to change.

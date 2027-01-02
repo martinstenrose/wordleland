@@ -1,0 +1,88 @@
+{{/* The picture at the top of the profile card: what is shown now, and the
+     ways to change it. Each form is a page, /settings?picture=…, opened in
+     place of the buttons, so none of it needs script. No link here names a
+     place on the page: a browser scrolls that to the top of the window, away
+     from where the reader pressed. Data is the settings page. */}}
+{{define "settings-picture"}}
+<div class="picture">
+  <div class="picture-line">
+    {{template "avatar" (dict "Size" "lg" "Href" .Picture.Href "Initial" .Initials)}}
+    <div class="picture-id">
+      <span class="field-label">{{.T.T "settings.picture.label"}}</span>
+      <span class="field-hint">{{.Picture.Status}}</span>
+      {{if not .Picture.Open}}
+        <div class="actions picture-actions">
+          {{if .Picture.Href}}
+            {{if .Picture.FromGravatar}}
+              <form method="post" action="/settings/gravatar">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <button class="btn secondary" type="submit">{{symbol "refresh" 18}}<span>{{.T.T "settings.picture.refetch"}}</span></button>
+              </form>
+            {{end}}
+            <a class="btn secondary" href="/settings?picture=upload">{{symbol "photo_camera" 18}}<span>{{.T.T "settings.picture.change"}}</span></a>
+            <form method="post" action="/settings/picture/remove">
+              <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+              <button class="btn secondary danger" type="submit">{{symbol "delete" 18}}<span>{{.T.T "settings.picture.remove"}}</span></button>
+            </form>
+          {{else}}
+            <a class="btn secondary" href="/settings?picture=upload">{{symbol "add_a_photo" 18}}<span>{{.T.T "settings.picture.upload"}}</span></a>
+            <a class="btn secondary" href="/settings?picture=gravatar">{{symbol "account_circle" 18}}<span>{{.T.T "settings.picture.useGravatar"}}</span></a>
+          {{end}}
+        </div>
+      {{end}}
+    </div>
+  </div>
+
+  {{if eq .Picture.Open "upload"}}
+    <form method="post" action="/settings/picture" enctype="multipart/form-data" class="form settings-form picture-form">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      {{with .Picture.Error}}<p class="note error" role="alert">{{.}}</p>{{end}}
+      <label class="field">
+        {{/* The browser's own field takes a dropped file, so there is no
+             script to this; a phone has nothing to drag. */}}
+        <span class="field-label"><span class="wide-only">{{.T.T "settings.picture.chooseOrDrop"}}</span><span class="narrow-only">{{.T.T "settings.picture.choose"}}</span></span>
+        <input type="file" name="picture" accept="image/jpeg,image/png" required>
+        <span class="field-hint">{{.T.T "settings.picture.chooseHint"}}</span>
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">{{.T.T "settings.picture.send"}}</button>
+        <a class="btn secondary" href="/settings">{{.T.T "admin.cancel"}}</a>
+      </div>
+      <p class="picture-or">{{.T.T "settings.picture.haveGravatar"}} <a href="/settings?picture=gravatar">{{.T.T "settings.picture.instead"}}</a></p>
+    </form>
+  {{else if eq .Picture.Open "cut"}}
+    <form method="post" action="/settings/picture/cut" class="form settings-form picture-form">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      {{with .Picture.Error}}<p class="note error" role="alert">{{.}}</p>{{end}}
+      <fieldset class="picture-cuts">
+        <legend class="field-label">{{.T.T "settings.picture.which"}}</legend>
+        <div>
+          {{range .Picture.Cuts}}
+            <label class="picture-cut">
+              <input type="radio" name="cut" value="{{.Name}}"{{if .On}} checked{{end}}>
+              <img src="{{.Href}}" alt="" width="84" height="84">
+              <span>{{.Label}}</span>
+            </label>
+          {{end}}
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn" type="submit">{{.T.T "settings.picture.save"}}</button>
+        <a class="btn secondary" href="/settings">{{.T.T "admin.cancel"}}</a>
+      </div>
+    </form>
+  {{else if eq .Picture.Open "gravatar"}}
+    {{/* Asked before anything is sent: the press is what sends it. */}}
+    <form method="post" action="/settings/gravatar" class="form settings-form picture-form">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      {{with .Picture.Error}}<p class="note error" role="alert">{{.}}</p>{{end}}
+      <p class="picture-say">{{.T.T "settings.picture.gravatar" .Email}}</p>
+      <p class="setup-warn">{{symbol "info" 19}}<span>{{.T.T "settings.picture.gravatarHow"}}</span></p>
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Picture.Error}}{{.T.T "settings.picture.retry"}}{{else}}{{.T.T "settings.picture.fetch"}}{{end}}</button>
+        <a class="btn secondary" href="/settings">{{.T.T "admin.cancel"}}</a>
+      </div>
+    </form>
+  {{end}}
+</div>
+{{end}}

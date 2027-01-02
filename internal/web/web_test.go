@@ -980,7 +980,8 @@ func TestThePageTitleDoesNotMoveBetweenPages(t *testing.T) {
 	if got := cssRule(t, css, ".page-head {"); !strings.Contains(got, "padding: 8px 4px 6px") {
 		t.Errorf(".page-head does not hold its title at one inset: %s", got)
 	}
-	// Nothing in front of the heading: that was the 45px.
+	// Nothing in front of the heading: that was the 45px. A player's own circle
+	// is the exception.
 	if strings.Contains(css, ".pill-avatar") || strings.Contains(css, ".pill-mark") {
 		t.Error("the head draws a glyph in front of its title")
 	}

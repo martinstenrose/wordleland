@@ -26,6 +26,9 @@ type switcher struct {
 	// NavLabel names the row for assistive tech: the players, the admin
 	// area.
 	NavLabel string
+	// Initial and PictureHref draw a player beside their name: the picture,
+	// or the initial while there is none. Both empty on any other page.
+	Initial, PictureHref string
 	// Eyebrow is the line over the title: where this player stands, or the
 	// area a section belongs to.
 	Eyebrow string

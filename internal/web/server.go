@@ -16,6 +16,7 @@ import (
 	"github.com/martinstenrose/wordleland/internal/auth"
 	"github.com/martinstenrose/wordleland/internal/bridge"
 	"github.com/martinstenrose/wordleland/internal/config"
+	"github.com/martinstenrose/wordleland/internal/picture"
 )
 
 // Server holds everything the handlers need.
@@ -41,6 +42,8 @@ type Server struct {
 	}
 	cipher *auth.Cipher
 	mailer *auth.Mailer
+	// gravatar fetches a picture for a login that asked for theirs.
+	gravatar *picture.Gravatar
 	// hashPassword is auth.HashPassword. Every hash the server makes goes
 	// through it, the timing-equalisation one included, so tests can swap
 	// in a cheap one.
@@ -106,6 +109,7 @@ func New(cfg *config.Config, db *sql.DB, logger *slog.Logger) (*Server, error) {
 		hashPassword: auth.HashPassword,
 		mailer: auth.NewMailer(cfg.SMTP.Host, cfg.SMTP.Port, cfg.SMTP.User,
 			cfg.SMTP.Pass, cfg.SMTP.From),
+		gravatar:      picture.NewGravatar(""),
 		secureCookies: secureCookies(cfg.AppURL),
 	}, nil
 }

@@ -117,9 +117,12 @@ type chrome struct {
 
 	// User is nil when nobody is signed in, which is also how a read-only
 	// page suppresses the account menu.
-	User      *store.User
-	Initials  string
-	CSRFToken string
+	User     *store.User
+	Initials string
+	// PictureHref is the account's picture, "" while it has none and the
+	// initials are drawn instead.
+	PictureHref string
+	CSRFToken   string
 
 	// ReadOnly hides everything that implies an account.
 	ReadOnly bool
@@ -295,6 +298,12 @@ func (s *Server) newChrome(w http.ResponseWriter, r *http.Request, prefix, view 
 	if user, ok := authenticated(r); ok && !readOnly {
 		c.User = &user
 		c.Initials = initialsFor(user.Email)
+		// Not worth failing a page over: the initials stand in.
+		if picture, err := store.UserPicture(r.Context(), s.db, user.ID); err == nil {
+			c.PictureHref = pictureHref(picture.Key)
+		} else if !errors.Is(err, store.ErrPictureNotFound) {
+			s.logger.Error("read the account's picture", "error", err)
+		}
 		// For an admin, what wants their attention: the notifications, and the count
 		// of senders waiting that the admin area's own tabs carry. One read
 		// of the same figures Diagnostics leads with.
@@ -312,6 +321,8 @@ func (s *Server) newChrome(w http.ResponseWriter, r *http.Request, prefix, view 
 		// there is nothing better. Not worth failing a page over either way.
 		if p, err := store.PlayerByUserID(r.Context(), s.db, user.ID); err == nil {
 			c.DisplayName, c.PlayerID = p.Name, p.ID
+			// The letter their own page draws them with.
+			c.Initials = initialOf(p.Name)
 		} else if !errors.Is(err, store.ErrPlayerNotFound) {
 			s.logger.Error("find the player linked to the account", "error", err)
 		}
@@ -398,7 +409,8 @@ func urlWith(r *http.Request, key, value string) string {
 	return path + "?" + q.Encode()
 }
 
-// initialsFor derives up to two letters for the account avatar.
+// initialsFor derives up to two letters for the avatar of an account that
+// plays as nobody.
 //
 // It reads the local part of the address, since that is the only name we
 // reliably have: players.name exists but a user need not be linked to one.

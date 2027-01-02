@@ -646,6 +646,8 @@ body {
   list-style: none;
 }
 .bar-orb::-webkit-details-marker { display: none; }
+/* Inside the glass, so its rim still shows around the picture. */
+.bar-picture { display: block; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: var(--radius-circle); object-fit: cover; }
 .bar-initials { font-size: 17px; font-weight: 800; color: var(--color-accent); }
 .guest-seat { display: grid; place-items: center; color: var(--color-text); }
 
@@ -746,18 +748,23 @@ body {
 .account-id { display: flex; flex-direction: column; min-width: 0; }
 .account-name { font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .account-sub { font-size: 12px; color: var(--color-muted); line-height: 1.4; }
+/* A person: their picture, or their initial in the same circle. */
 .avatar {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  overflow: hidden;
   border-radius: var(--radius-circle);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 15px;
-  font-weight: 700;
+  background: var(--color-tint);
+  color: var(--color-accent-strong);
+  font-weight: 800;
+  line-height: 1;
 }
+.avatar.sm { width: 36px; height: 36px; font-size: 15px; }
+.avatar.md { width: 44px; height: 44px; font-size: 18px; }
+.avatar.xl { width: 64px; height: 64px; font-size: 26px; }
+.avatar.lg { width: 80px; height: 80px; font-size: 32px; }
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .guest-who { flex-direction: column; align-items: flex-start; gap: 2px; }
 .guest-who .account-sub { line-height: 1.4; }
 .account-signin { display: flex; width: calc(100% - 12px); height: 44px; margin: 6px 6px 4px; font-size: 15px; }
@@ -2987,6 +2994,9 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
   padding: 8px 4px 6px;
 }
 .page-head-id { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
+/* A player's head has them beside the name. Aligned at the top, so the name is
+   at the height every other page has its title. */
+.page-head-who { display: flex; align-items: flex-start; gap: 16px; flex: 1 1 auto; min-width: 0; }
 .page-eyebrow {
   margin: 0;
   font-size: 13px;
@@ -3285,6 +3295,50 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 .settings-card .btn.secondary { padding: 0 18px; }
 .settings-rule { width: 100%; height: 1px; margin: 0; border: 0; background: var(--color-sep); }
 
+/* The picture in the profile card, and the form open under it. */
+.picture { display: flex; flex-direction: column; gap: 16px; }
+/* From the top: centred, the words and the circle would move as the buttons
+   under the words give way to a form. */
+.picture-line { display: flex; align-items: flex-start; gap: 16px; }
+.picture-id { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.settings-card .actions.picture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.picture-actions form { margin: 0; }
+.settings-card .picture-actions .btn { height: 38px; padding: 0 15px 0 12px; font-size: 13px; }
+.picture-form { padding-top: 16px; border-top: 1px solid var(--color-sep); }
+.picture-form .note { margin: 0; }
+.picture-form input[type="file"] { width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--color-muted); }
+.picture-form input[type="file"]::file-selector-button {
+  height: 40px; margin: 0 12px 0 0; padding: 0 16px;
+  border: 1px solid var(--color-text-16); border-radius: 20px;
+  background: transparent; color: var(--color-text); font: inherit; font-weight: 500; cursor: pointer;
+}
+/* Big enough to drop a file on, where there is room for it. */
+@media (min-width: 861px) {
+  .picture-form input[type="file"] {
+    box-sizing: border-box; height: auto; padding: 26px 24px;
+    border: 1.5px dashed color-mix(in srgb, var(--color-muted) 60%, transparent); border-radius: 16px;
+    background: var(--color-surface-raised); cursor: pointer;
+  }
+  .picture-form input[type="file"]:hover { border-color: var(--color-accent); }
+  .picture-form input[type="file"]::file-selector-button { background: var(--color-surface); }
+}
+.picture-say { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.picture-or { margin: 0; font-size: 13px; color: var(--color-muted); }
+.picture-or a { display: inline-block; padding: 9px 0; color: var(--color-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.picture-cuts { min-width: 0; margin: 0; padding: 0; border: 0; }
+.picture-cuts legend { padding: 0; }
+.picture-cuts > div { display: flex; gap: 18px; margin-top: 12px; }
+.form label.picture-cut {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px;
+  margin: 0; font-size: 13px; font-weight: 600; color: var(--color-muted); cursor: pointer;
+}
+/* The radio covers the whole of its cut and is not drawn; the ring is. */
+.picture-cut input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picture-cut img { display: block; width: 84px; height: 84px; border-radius: var(--radius-circle); object-fit: cover; }
+.form label.picture-cut:has(input:checked) { color: var(--color-text); }
+.picture-cut:has(input:checked) img { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.picture-cut:has(input:focus-visible) img { outline: 3px solid var(--color-text); outline-offset: 3px; }
+
 /* Setting up: the two steps, the code to scan beside what to do with it. */
 .setup-steps { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 0; list-style: none; }
 .setup-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
@@ -3552,6 +3606,7 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 a.roster-row:hover { background: var(--glass-hover); }
 .roster-row.on { background: var(--color-tint); }
 .roster-row.retired { opacity: .7; }
+.roster-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .roster-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .roster-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster-sub { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3581,9 +3636,10 @@ a.roster-row:hover { background: var(--glass-hover); }
 .editor-card.card { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: var(--radius-card); }
 .editor-card.card > * { padding-left: 0; padding-right: 0; }
 .editor-back { display: none; align-items: center; gap: 4px; margin-bottom: -4px; font-size: 14px; font-weight: 600; color: var(--color-accent); text-decoration: none; }
-.editor-head { display: flex; align-items: center; gap: 12px; }
-.editor-avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--color-tint); color: var(--color-accent); font-size: 18px; font-weight: 800; }
-.editor-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.editor-id { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+/* On a line of its own, under the name: the card has no width to spare. */
+.editor-head form { flex: 0 0 100%; margin: 0; padding-left: 56px; }
 .editor-name { font-size: 18px; font-weight: 700; }
 .editor-stats { font-size: 13px; color: var(--color-muted); }
 .editor-section { display: flex; flex-direction: column; gap: 8px; }
@@ -3631,7 +3687,7 @@ a.roster-row:hover { background: var(--glass-hover); }
 .roster-count { font-size: 16px; font-weight: 700; }
 
 /* New player, in the editor's place. The glyph sits where an initial would. */
-.editor-avatar.glyph { background: var(--color-track); color: var(--color-text); }
+.avatar.glyph { background: var(--color-track); color: var(--color-text); }
 .new-player-form button[type="submit"] { transition: background .2s, color .2s; }
 .new-player-form:invalid button[type="submit"] { background: var(--color-track); color: var(--color-muted); border-color: transparent; }
 .new-senders { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }

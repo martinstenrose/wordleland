@@ -21,6 +21,8 @@
 
   <section class="card settings-card" id="profile">
     {{template "settings-card-head" (dict "Icon" "badge" "Title" (.T.T "settings.profile") "Sub" (.T.T "settings.profileSub"))}}
+    {{template "settings-picture" .}}
+    <hr class="settings-rule">
     {{if .Player}}
       <form method="post" action="/settings/name" class="form settings-form">
         <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">

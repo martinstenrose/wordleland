@@ -17,6 +17,10 @@ The model needs about 2.5 GB of RAM and a one-time download of about 2 GB, but
 no GPU. To go without it, set `SIGNAL_REPLIES=false` and delete the `ollama`
 block from `compose.yml`.
 
+If outbound traffic is restricted, `app` needs `https://gravatar.com` for
+logins that choose to use their Gravatar. Without it that choice fails with a
+message and nothing else is affected.
+
 ## Behind a reverse proxy
 
 `app` listens on `:8080` in its container and publishes no ports. Put a proxy

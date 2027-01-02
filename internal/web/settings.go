@@ -20,6 +20,9 @@ type settingsPage struct {
 	// Player is the player this login reports for, nil when none is linked.
 	Player *store.Player
 
+	// Picture is how the login is drawn, and the forms that change it.
+	Picture settingsPicture
+
 	Email        string
 	PendingEmail string
 	Verified     bool
@@ -70,6 +73,10 @@ func (p settingsPage) NoticeText() string {
 		return p.T.T("settings.saved.name")
 	case "email":
 		return p.T.T("settings.saved.email")
+	case "picture":
+		return p.T.T("settings.saved.picture")
+	case "picture-removed":
+		return p.T.T("settings.saved.pictureRemoved")
 	case "totp-off":
 		return p.T.T("settings.totp.disabled")
 	case "totp-on":
@@ -288,6 +295,8 @@ func (s *Server) renderSettingsStatus(w http.ResponseWriter, r *http.Request, us
 		page.RecoveryLeft = left
 	}
 
+	page.Picture = s.settingsPictureFor(r, page.T, user, r.URL.Query().Get("picture"))
+
 	page.Role = page.T.T("settings.role.player")
 	if user.IsAdmin {
 		page.Role = page.T.T("settings.role.admin")
@@ -352,7 +361,7 @@ func (s *Server) handleSettingsName(w http.ResponseWriter, r *http.Request) {
 		s.renderSettings(w, r, user, "", "settings.error.failed", settingsForm{Name: name})
 		return
 	}
-	http.Redirect(w, r, "/settings?notice=name#profile", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?notice=name", http.StatusSeeOther)
 }
 
 // handleSettingsEmail starts a change of address.

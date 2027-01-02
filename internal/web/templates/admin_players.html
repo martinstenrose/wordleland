@@ -23,10 +23,13 @@
     </div>
     {{range .Rows}}
       <a class="roster-row{{if .Selected}} on{{end}}{{if not .Active}} retired{{end}}" href="{{.Href}}"{{if .Selected}} aria-current="page"{{end}}>
-        <span class="roster-id">
-          <span class="roster-name">{{.Name}}</span>
-          <span class="roster-sub roster-sub-wide">{{.Login}} · {{$.T.T "admin.lastScoreOn" .LastScore}}</span>
-          <span class="roster-sub roster-sub-narrow">{{$.T.TN "player.games" .Games}} · {{.Average}} · {{.Login}}</span>
+        <span class="roster-who">
+          {{template "avatar" (dict "Size" "sm" "Href" .PictureHref "Initial" .Initial)}}
+          <span class="roster-id">
+            <span class="roster-name">{{.Name}}</span>
+            <span class="roster-sub roster-sub-wide">{{.Login}} · {{$.T.T "admin.lastScoreOn" .LastScore}}</span>
+            <span class="roster-sub roster-sub-narrow">{{$.T.TN "player.games" .Games}} · {{.Average}} · {{.Login}}</span>
+          </span>
         </span>
         <span class="roster-num num">{{$.T.Integer .Games}}</span>
         <span class="roster-num num strong">{{.Average}}</span>
@@ -69,8 +72,14 @@
     <section class="card editor-card">
       <a class="editor-back" href="/admin/players">{{symbol "chevron_left" 20}}{{$.T.T "admin.allPlayers"}}</a>
       <div class="editor-head">
-        <span class="editor-avatar" aria-hidden="true">{{.Initial}}</span>
+        {{template "avatar" (dict "Size" "md" "Href" .PictureHref "Initial" .Initial)}}
         <span class="editor-id"><span class="editor-name">{{.Name}}</span><span class="editor-stats">{{.Stats}}</span></span>
+        {{if .PictureHref}}
+          <form method="post" action="/admin/players/{{.Slug}}/picture/remove">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <button class="btn secondary danger small" type="submit">{{symbol "delete" 17}}<span>{{$.T.T "admin.picture.remove"}}</span></button>
+          </form>
+        {{end}}
       </div>
 
       <form method="post" action="/admin/players/{{.Slug}}" class="form settings-form" id="player-form">
@@ -240,7 +249,7 @@
     <section class="card editor-card new-player-card">
       <a class="editor-back" href="/admin/players">{{symbol "chevron_left" 20}}{{$.T.T "admin.allPlayers"}}</a>
       <div class="editor-head">
-        <span class="editor-avatar glyph" aria-hidden="true">{{symbol "person_add" 22}}</span>
+        <span class="avatar md glyph" aria-hidden="true">{{symbol "person_add" 22}}</span>
         <span class="editor-id"><span class="editor-name">{{$.T.T "admin.new.title"}}</span><span class="editor-stats">{{$.T.T "admin.new.sub"}}</span></span>
       </div>
       <form method="post" action="/admin/players" class="form settings-form new-player-form">

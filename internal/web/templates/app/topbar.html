@@ -144,13 +144,13 @@
   {{if .SignedIn}}
     <details class="account menu" name="menu-group">
       <summary class="bar-orb glass" aria-label="{{.T.T "account.menu"}}" title="{{.T.T "account.menu"}}">
-        <span class="bar-initials" aria-hidden="true">{{.Initials}}</span>
+        {{if .PictureHref}}<img class="bar-picture" src="{{.PictureHref}}" alt="">{{else}}<span class="bar-initials" aria-hidden="true">{{.Initials}}</span>{{end}}
         {{/* How many things the menu has to say, coloured by the worst. */}}
         {{if .Notifications.Count}}<span class="avatar-badge num{{with .Notifications.Tone}} {{.}}{{end}}" title="{{.T.T "notif.count" .Notifications.Count}}">{{.Notifications.Count}}</span>{{end}}
       </summary>
       <div class="menu-panel glass account-menu">
         <div class="account-who">
-          <span class="avatar" aria-hidden="true">{{.Initials}}</span>
+          {{template "avatar" (dict "Size" "sm" "Href" .PictureHref "Initial" .Initials)}}
           <span class="account-id">
             <span class="account-name">{{.DisplayName}}</span>
             <span class="account-sub">{{.T.T "app.name"}}{{with .Subtitle}} · {{.}}{{end}}</span>

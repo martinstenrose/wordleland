@@ -917,8 +917,8 @@ design folds the rail into the header, and a column now moves with the
 range. That is the design's call and the cost is written down here. The
 legend names the tones, a day not played, and the asterisk.
 
-**Privacy** is a list of five questions, each led by a glyph — what is
-stored, why, who sees it, cookies, how to leave — in one card under the
+**Privacy** is a list of six questions, each led by a glyph — what is
+stored, why, who sees it, Gravatar, cookies, how to leave — in one card under the
 page head.
 
 Where the build departs from the mockups, and why:
@@ -1805,6 +1805,48 @@ existed when they last opened it — rather than a flag on the log row,
 because read is a fact about a reader. A time window was the alternative
 and is worse both ways: it nags after the change was read and drops it
 unread.
+
+## Pictures of people
+
+**A picture belongs to the login, and the linked player is drawn with it.**
+The display name is the player's, so the picture could have been too, but both
+ways of getting one need a login: uploading takes a session, and Gravatar takes
+an address. A player nobody signs in as has an initial. Unlinking a login takes
+its picture off their page, and deleting one deletes the picture.
+
+**Gravatar is asked by the server, and only when somebody presses the button.**
+The usual way is an `<img>` pointing at gravatar.com. That would tell a third
+party who reads the board and when, and give every reader a hash of each
+player's address, which is easily matched against a guess. It would also be the
+only thing on any page that is not served from here. So the picture is copied,
+and the copy does not follow later changes, to it or to the address: "Fetch
+again" takes a fresh one. Refreshing on a schedule would keep sending the hash
+long after the choice was made. Nor is Gravatar looked up for somebody who has
+not asked, as a default before the initial, because the lookup itself is what
+gives the address away.
+
+**What was uploaded is never stored**, only the 512-pixel squares made from it
+at once, so a photo's location goes with the rest of its metadata, and no file
+a stranger made is ever served. An upload that is not square waits as its three
+possible cuts rather than as itself, for the same reason, and those nobody
+picks from are gone within the hour. The cost is that a picture needed larger
+than `picture.Size`, or cut some other way, has to be uploaded again.
+
+**Pictures are in the database**, not in files beside it: a backup of one file
+stays a backup of everything, and a few dozen kilobytes for each login is
+nothing to SQLite.
+
+**The share link does not show them.** `/pictures/` takes a sign-in. A visitor
+there is anonymous, and a face is more than the names and scores the link was
+made to show.
+
+**They are drawn where there is one person and room for them:** the bar and its
+menu, the settings page, a player's page and the admin area's players. A row on
+the Leaderboard, Months, Puzzle or Today already starts with a rank or ends in
+tiles, and a phone has no width to give away.
+
+**An admin can remove a picture and not replace it.** What somebody looks like
+is theirs to say.
 
 ## Deliberately not built
 
