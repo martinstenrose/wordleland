@@ -948,6 +948,7 @@
   "about.fact.score": "Lägst snitt vinner. En miss räknas som 7, och i en månad gör en missad dag det också när den är över.",
   "about.fact.hard": "En asterisk markerar svårt läge.",
   "today.played": "%d av %d har spelat.",
+  "today.play": "Spela Wordle",
   "today.nobodyYet": "Ingen har spelat än.",
   "today.inCount": "%d av %d inne",
   "today.allIn": "alla %d inne",

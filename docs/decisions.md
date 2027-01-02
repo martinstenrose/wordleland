@@ -780,6 +780,16 @@ about the last thirty days, and so do the callouts. The still-to-submit
 names open from the progress count under the headline, and the list grows
 the card downward so the headline does not move.*
 
+*The head carries a link out to the day's puzzle. It is filled for a
+signed-in player with today still to play, and gone once their result is in:
+the page has nothing left to ask of them. A share link and an account with no
+player cannot be placed, and most readers come by the share link, so the
+group stands in for them: filled while anybody expected is still to play,
+outlined once everybody is in. Somebody who has played sees it filled until
+then, which is the price of not knowing who is looking.
+It names no puzzle number, because the other site picks the puzzle by the
+visitor's own date and need not agree with this one around midnight.*
+
 *The players view with nobody on the board is the same empty card, with no
 pills. It used to redirect to the board path it was handed, which was its
 own address, and looped until the browser gave up.*

@@ -3016,6 +3016,13 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
   .head-stat dd { font-size: 22px; }
 }
 
+/* Today's head holds one button, which a phone keeps beside the heading so
+   the day's card stays where it is. */
+.today-play .sym { opacity: .85; }
+@media (max-width: 860px) {
+  .today > .page-head { flex-direction: row; align-items: flex-end; gap: 12px; }
+}
+
 /* A segmented control in a page head: a track, and the choice in force
    raised out of it. Every segment is a link. */
 .head-seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--color-surface-raised); }

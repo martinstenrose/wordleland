@@ -948,6 +948,7 @@
   "about.fact.score": "Lowest average wins. A fail counts as 7, and in a month so does a day missed once it is over.",
   "about.fact.hard": "An asterisk marks hard mode.",
   "today.played": "%d of %d have played.",
+  "today.play": "Play Wordle",
   "today.nobodyYet": "Nobody has played yet.",
   "today.inCount": "%d of %d in",
   "today.allIn": "all %d in",

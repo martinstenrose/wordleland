@@ -17,6 +17,20 @@
       <h1 class="page-title">{{.T.T "nav.view.today"}}</h1>
       <p class="page-sub">{{if .Results}}{{.T.T "today.played" .FiledCount .Expected}}{{else}}{{.T.T "today.nobodyYet"}}{{end}}</p>
     </div>
+    {{/* Out to the puzzle, in a tab of its own and with no referrer: a share
+         link's address is the key to it, and not the other site's to know.
+         A phone with the Games app may open that instead; that is between
+         the phone and the app. */}}
+    {{with .Play}}
+      <div class="page-head-tools">
+        <a class="btn{{if not .Waiting}} secondary{{end}} today-play" href="{{.Href}}"
+           target="_blank" rel="noopener noreferrer">
+          {{$.T.T "today.play"}}
+          <span class="visually-hidden">({{$.T.T "footer.newTab"}})</span>
+          {{symbol "open_in_new" 16}}
+        </a>
+      </div>
+    {{end}}
   </header>
 
   {{if .Results}}
