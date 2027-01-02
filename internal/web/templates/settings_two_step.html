@@ -89,7 +89,7 @@
         </li>
       </ul>
       {{if eq .Confirm "codes"}}
-        <form method="post" action="/settings/recovery-codes" class="danger-box column">
+        <form method="post" action="/settings/recovery-codes" class="form settings-form danger-box column">
           <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
           <p class="danger-box-text">{{symbol "warning" 19}}<span><b>{{.T.T "settings.recovery.ask"}}</b> {{.T.T "settings.recovery.askBody"}}</span></p>
           <label class="field">
@@ -113,7 +113,7 @@
       {{else if and .ConfirmDisable (not .TOTPRequired)}}
         {{/* Turning it off asks for the password as well: a session on a
              borrowed screen has cleared both factors already. */}}
-        <form method="post" action="/settings/totp/disable" class="danger-box column">
+        <form method="post" action="/settings/totp/disable" class="form settings-form danger-box column">
           <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
           <p class="danger-box-text">{{symbol "warning" 19}}<span><b>{{.T.T "settings.totp.disable.title"}}</b> {{.T.T "settings.totp.disable.body"}}</span></p>
           <label class="field">

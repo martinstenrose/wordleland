@@ -725,7 +725,7 @@ func TestAPlayerCanTurnTwoFactorOff(t *testing.T) {
 
 	asked, cookies := getWith(t, srv, "/settings/two-step?confirm=totp", cookies)
 	body := asked.Body.String()
-	if !strings.Contains(body, `action="/settings/totp/disable" class="danger-box column"`) {
+	if !strings.Contains(body, `action="/settings/totp/disable" class="form settings-form danger-box column"`) {
 		t.Error("the question is not asked in the box that answers it")
 	}
 	if !strings.Contains(body, `action="/settings/totp/disable"`) {
