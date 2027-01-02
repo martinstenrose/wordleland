@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -242,5 +243,35 @@ func TestDeleteExpiredSessions(t *testing.T) {
 	}
 	if _, _, err := SessionUser(ctx, db, live.ID); err != nil {
 		t.Errorf("the live session was deleted: %v", err)
+	}
+}
+
+// A request's user is read by a query of its own, and a field left out of it
+// is a zero value on every page. So it is held to the whole of what any other
+// read gives, on an account with something in each field.
+func TestSessionUserIsTheWholeUser(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := migratedDB(t)
+	id := seedUser(t, db, "reader@example.tld", true)
+	if _, err := db.Exec(`UPDATE users SET handle = 'reader', email_verified_at = CURRENT_TIMESTAMP,
+		totp_secret_encrypted = x'00', pending_email = 'new@example.tld', locale = 'sv' WHERE id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	session, err := CreateSession(ctx, db, id, false)
+	if err != nil {
+		t.Fatalf("CreateSession: %v", err)
+	}
+	_, got, err := SessionUser(ctx, db, session.ID)
+	if err != nil {
+		t.Fatalf("SessionUser: %v", err)
+	}
+	want, err := UserByID(ctx, db, id)
+	if err != nil {
+		t.Fatalf("UserByID: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the session's user is\n%+v, want\n%+v", got, want)
 	}
 }
