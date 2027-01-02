@@ -604,6 +604,8 @@
   "activity.action.user.2fa_disabled": "Tvåfaktor avstängd",
   "activity.action.user.email_pending": "Adressbyte begärt",
   "activity.action.user.email_changed": "Adress ändrad",
+  "activity.action.user.picture_changed": "Bild ändrad",
+  "activity.action.user.picture_removed": "Bild borttagen",
   "activity.action.user.recovery_codes_issued": "Återställningskoder skapade",
   "activity.action.user.recovery_code_used": "Inloggad med återställningskod",
   "activity.action.invitation.sent": "Inbjudan skickad",

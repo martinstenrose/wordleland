@@ -59,7 +59,7 @@ elsewhere as having settled it any other way than what's written here.
   corrections, backfill).
 - `internal/web` · `internal/store` · `internal/ingest` · `internal/bridge` ·
   `internal/wordle` · `internal/stats` · `internal/auth` · `internal/config` ·
-  `internal/announce` · `internal/reply`
+  `internal/announce` · `internal/reply` · `internal/picture`
 
 `internal/ingest` holds the rules for filing a result, because the HTTP
 endpoint and the Signal bridge both need them and a second copy would drift.
