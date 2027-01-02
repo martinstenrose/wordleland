@@ -232,7 +232,7 @@ func TestNewRecoveryCodesNeedThePassword(t *testing.T) {
 	_, cookies := login(t, srv, "admin@example.tld", testPassword)
 	_, codes, cookies := enrolWithCodes(t, srv, cookies)
 
-	page, cookies := getWith(t, srv, "/settings?confirm=codes#two-step", cookies)
+	page, cookies := getWith(t, srv, "/settings/two-step?confirm=codes", cookies)
 	csrf := csrfFieldPattern.FindStringSubmatch(page.Body.String())[1]
 
 	for _, password := range []string{"", "not-the-password"} {

@@ -35,8 +35,8 @@ type settingsPage struct {
 	// first press only changes what the page shows, so the risk is read
 	// before anything is typed into the field that commits it.
 	ConfirmDisable bool
-	// Confirm is which of the two-step card's questions is open: "codes",
-	// "rotate" or "totp". Each is asked in the card before anything is done.
+	// Confirm is which of the two-step page's questions is open: "codes",
+	// "rotate" or "totp". Each is asked there before anything is done.
 	Confirm string
 
 	// RecoveryLeft is how many unused codes remain, so somebody running
@@ -51,13 +51,17 @@ type settingsPage struct {
 	// Form holds what was submitted when something was rejected.
 	Form settingsForm
 
-	// Setup is an authenticator being set up in the two-step card: the
+	// Change is which of the sign-in card's two forms a page of its own is
+	// showing, "email" or "password".
+	Change string
+
+	// Setup is an authenticator being set up on the two-step page: the
 	// secret as a QR code and as text, and the form that proves it was
 	// scanned. Nil unless the reader asked for it.
 	Setup *totpSetup
 
-	// Codes are a fresh set of recovery codes, shown once in the two-step
-	// card; Enrolling says they finish a setup rather than replace a set.
+	// Codes are a fresh set of recovery codes, shown once on the two-step
+	// page; Enrolling says they finish a setup rather than replace a set.
 	Codes     []string
 	Enrolling bool
 	// CodesText and CodesFile are the same codes for the copy button and
@@ -102,14 +106,21 @@ type settingsForm struct {
 	Email string
 }
 
-// handleSettings shows the signed-in reader's own account: one page of three
-// cards, as the design has it. /settings/account and /settings/security are
-// the addresses the tabs it replaced had, and show the same page.
-//
-// ?setup=totp opens an authenticator's setup in the two-step card, issuing a
-// fresh pending secret each time it is asked for — the enrolment page's own
-// rule, which is what makes a mis-scanned code recoverable by asking again.
+// handleSettings shows the signed-in reader's own account, or the page of
+// one of its two sign-in forms: see renderSettingsStatus. /settings/account
+// and /settings/security are the addresses of tabs there once were, and show
+// the settings.
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
+	user, _ := authenticated(r)
+	s.renderSettings(w, r, user, r.URL.Query().Get("notice"), "", settingsForm{})
+}
+
+// handleSettingsTwoStep shows the page for two-step verification.
+//
+// ?setup=totp opens an authenticator's setup in it, issuing a fresh pending
+// secret each time it is asked for — the enrolment page's own rule, which is
+// what makes a mis-scanned code recoverable by asking again.
+func (s *Server) handleSettingsTwoStep(w http.ResponseWriter, r *http.Request) {
 	user, _ := authenticated(r)
 	if r.URL.Query().Get("setup") == "totp" {
 		setup, err := s.newTOTPSetup(r, user)
@@ -124,7 +135,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	s.renderSettings(w, r, user, r.URL.Query().Get("notice"), "", settingsForm{})
 }
 
-// newTOTPSetup issues a pending secret and draws it for the two-step card.
+// newTOTPSetup issues a pending secret and draws it for the two-step page.
 func (s *Server) newTOTPSetup(r *http.Request, user store.User) (*totpSetup, error) {
 	secret, uri, err := auth.GenerateTOTPSecret(user.Email)
 	if err != nil {
@@ -171,25 +182,25 @@ func drawTOTPSetup(secret, uri string, replacing bool) (*totpSetup, error) {
 }
 
 // fromSettings reports whether an enrolment form was posted from the
-// settings page's two-step card rather than the standalone enrolment page,
+// settings' two-step page rather than the standalone enrolment page,
 // so its answer goes back to where it was asked.
 func fromSettings(r *http.Request) bool { return r.PostFormValue("from") == "settings" }
 
-// renderSettingsSetup sends a setup back to the settings page with an
+// renderSettingsSetup sends a setup back to the two-step page with an
 // error, keeping the pending secret.
 func (s *Server) renderSettingsSetup(w http.ResponseWriter, r *http.Request, status int, message string) {
 	user, _ := userFrom(r)
 	setup, err := s.pendingTOTPSetup(r, user)
 	if err != nil {
-		http.Redirect(w, r, "/settings?setup=totp#two-step", http.StatusSeeOther)
+		http.Redirect(w, r, "/settings/two-step?setup=totp", http.StatusSeeOther)
 		return
 	}
 	setup.Error = message
 	s.renderSettingsStatus(w, r, user, "", "", settingsForm{}, status, func(p *settingsPage) { p.Setup = setup })
 }
 
-// renderSettingsCodes shows a fresh set of recovery codes in the two-step
-// card, issuing them.
+// renderSettingsCodes shows a fresh set of recovery codes on the two-step
+// page, issuing them.
 func (s *Server) renderSettingsCodes(w http.ResponseWriter, r *http.Request, user store.User, enrolling bool) {
 	codes, err := store.ReplaceRecoveryCodes(r.Context(), s.db, store.PlayerActor(user.ID), user.ID)
 	if err != nil {
@@ -231,7 +242,7 @@ func (s *Server) handleSettingsTOTPDisable(w http.ResponseWriter, r *http.Reques
 	}
 
 	if !s.settingsPasswordConfirmed(w, r, user, r.PostFormValue("password"),
-		"two-factor disable", settingsForm{}) {
+		"two-factor disable", settingsForm{}, func(p *settingsPage) { p.ConfirmDisable = true }) {
 		return
 	}
 
@@ -242,7 +253,7 @@ func (s *Server) handleSettingsTOTPDisable(w http.ResponseWriter, r *http.Reques
 	}
 	s.limiter.Reset(settingsPasswordKey(user.ID))
 
-	http.Redirect(w, r, "/settings?notice=totp-off#two-step", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings/two-step?notice=totp-off", http.StatusSeeOther)
 }
 
 func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, user store.User, notice, errKey string, form settingsForm) {
@@ -313,9 +324,6 @@ func (s *Server) renderSettingsStatus(w http.ResponseWriter, r *http.Request, us
 	} else if !errors.Is(err, store.ErrPlayerNotFound) {
 		s.logger.Error("read linked player", "error", err)
 	}
-	if page.Form.Email == "" {
-		page.Form.Email = user.Email
-	}
 
 	for _, f := range extra {
 		f(&page)
@@ -331,7 +339,18 @@ func (s *Server) renderSettingsStatus(w http.ResponseWriter, r *http.Request, us
 			status = http.StatusUnprocessableEntity
 		}
 	}
-	s.render(w, r, status, "settings.html", page)
+	// By the address the form was sent to: whatever turned it down, it comes
+	// back on its own page.
+	name := "settings.html"
+	switch r.URL.Path {
+	case "/settings/email":
+		name, page.Change = "settings_sign_in.html", "email"
+	case "/settings/password":
+		name, page.Change = "settings_sign_in.html", "password"
+	case "/settings/two-step", "/settings/recovery-codes", "/settings/totp/disable", "/enroll-totp":
+		name = "settings_two_step.html"
+	}
+	s.render(w, r, status, name, page)
 }
 
 // handleSettingsName renames the player this login reports for.

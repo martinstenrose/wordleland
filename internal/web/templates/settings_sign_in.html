@@ -1,0 +1,52 @@
+{{define "title"}}{{if eq .Change "email"}}{{.T.T "settings.email.title"}}{{else}}{{.T.T "settings.changePassword"}}{{end}} — {{.T.T "app.name"}}{{end}}
+{{define "content"}}
+{{/* Changing the address or the password: one form on a page of its own, and
+     back to the settings. */}}
+{{if eq .Change "email"}}
+  {{template "settings-back" (dict "Title" (.T.T "settings.email.title") "Sub" (.T.T "settings.email.sub" .Email) "T" .T)}}
+{{else}}
+  {{template "settings-back" (dict "Title" (.T.T "settings.changePassword") "Sub" (.T.T "settings.password.sub") "T" .T)}}
+{{end}}
+
+<div class="settings-stack">
+  <section class="card settings-card">
+    <form method="post" action="/settings/{{.Change}}" class="form settings-form">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      {{/* For a password manager, which otherwise has to guess whose password
+           this is: it may keep a changed one as a second entry, or take the
+           new address for the account. Nothing reads it here. */}}
+      <input class="visually-hidden" type="email" name="username" value="{{.Email}}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
+      {{if .Error}}<p class="note error" role="alert">{{.T.T .Error}}</p>{{end}}
+      <div class="field-pair">
+        {{if eq .Change "email"}}
+          {{/* The password as well as the address: the address is where a
+               reset goes, so a signed-in screen alone must not be able to
+               move it. */}}
+          <label class="field">
+            <span class="field-label">{{.T.T "settings.email.new"}}</span>
+            <input type="email" name="email" value="{{.Form.Email}}" required autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">{{.T.T "settings.currentPassword"}}</span>
+            <input type="password" name="password" required autocomplete="current-password">
+          </label>
+        {{else}}
+          <label class="field">
+            <span class="field-label">{{.T.T "settings.currentPassword"}}</span>
+            <input type="password" name="current" required autocomplete="current-password">
+          </label>
+          <label class="field">
+            <span class="field-label">{{.T.T "reset.new"}}</span>
+            <input type="password" name="password" required autocomplete="new-password">
+            <span class="field-hint">{{.T.T "reset.minimum"}}</span>
+          </label>
+        {{end}}
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">{{if eq .Change "email"}}{{.T.T "settings.changeEmail"}}{{else}}{{.T.T "settings.updatePassword"}}{{end}}</button>
+        <a class="btn secondary" href="/settings">{{.T.T "admin.cancel"}}</a>
+      </div>
+    </form>
+  </section>
+</div>
+{{end}}

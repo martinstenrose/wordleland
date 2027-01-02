@@ -3286,6 +3286,8 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 .field-hint { font-size: 12px; line-height: 1.45; color: var(--color-muted); }
 .field-hint.warn { color: var(--color-danger); }
 .settings-form input[type="text"], .settings-form input[type="email"], .settings-form input[type="password"] { height: 46px; min-height: 0; padding: 0 14px; font-size: 15px; }
+/* Over the sizes above, which would have it as wide as the page. */
+.settings-form input.visually-hidden { width: 1px; height: 1px; min-width: 0; padding: 0; }
 .field-row { display: flex; gap: 8px; }
 .field-row input { flex: 1; min-width: 0; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -3375,6 +3377,12 @@ svg .player { fill: none; stroke: var(--color-accent); stroke-width: 1.75; strok
 .setting-row-sub.warn { color: var(--color-danger); }
 .setting-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .setting-row form { margin: 0; }
+.setting-rows .setting-row:last-child { padding-bottom: 0; }
+/* With a button short enough to stay beside the text on a phone. */
+.setting-rows.one-line .setting-row-id { min-width: 0; overflow-wrap: anywhere; }
+/* At the top of a card that has no head of its own. */
+.setting-rows.first { border-top: 0; }
+.setting-rows.first .setting-row:first-child { padding-top: 0; }
 
 /* The outcome of something just done: frosted glass floating over the foot
    of the window, as the design has it — clear of Safari's toolbar on a
@@ -4429,7 +4437,7 @@ a.b-cmp.on { background: var(--color-accent); border-color: var(--color-accent);
   .diag-details.card > .diag-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 
-/* The two-step card's three risky controls: outlined in the danger hue with
+/* The two-step page's three risky controls: outlined in the danger hue with
    their glyph, as the design has them; each opens a question in the card. */
 .settings-card .btn.secondary.danger { height: 40px; padding: 0 16px 0 13px; border-radius: 20px; border-color: color-mix(in srgb, var(--color-danger) 55%, transparent); }
 form.danger-box { margin: 0; }
@@ -4450,6 +4458,8 @@ form.danger-box { margin: 0; }
 /* As wide as its words: the head is a column that would stretch it across
    the row, and on a phone a toast's close hangs over the far end of it. */
 .page-back { align-self: flex-start; max-width: 100%; align-items: center; margin-left: -5px; color: var(--color-accent); text-decoration: none; }
+/* At every width, where the page is one further in at every width. */
+.page-back:not(.narrow-only) { display: flex; }
 
 details.account > summary { position: relative; }
 /* The avatar's badge: a count of what waits for the reader — senders to

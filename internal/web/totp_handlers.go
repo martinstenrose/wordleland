@@ -210,7 +210,7 @@ func (s *Server) handleEnrolTOTPSubmit(w http.ResponseWriter, r *http.Request) {
 			// back regenerates a secret rather than failing.
 			back := "/enroll-totp"
 			if fromSettings(r) {
-				back = "/settings?setup=totp#two-step"
+				back = "/settings/two-step?setup=totp"
 			}
 			http.Redirect(w, r, back, http.StatusSeeOther)
 			return
@@ -251,8 +251,8 @@ func (s *Server) handleEnrolTOTPSubmit(w http.ResponseWriter, r *http.Request) {
 
 	// The codes are issued here rather than offered later, because later is
 	// after the phone has been lost. This is the one moment the person is
-	// both enrolled and looking at the screen — in the settings page's
-	// two-step card when that is where they set it up.
+	// both enrolled and looking at the screen — on the settings'
+	// two-step page when that is where they set it up.
 	if fromSettings(r) {
 		s.renderSettingsCodes(w, r, user, true)
 		return

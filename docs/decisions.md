@@ -411,8 +411,8 @@ already for, and promotion then discards the recovery codes along with the
 secret they were minted against — so the flow ends where a first enrolment
 ends, handing over a new set.
 
-*Since the design's fifth pass the setup is drawn inline, in the Two-step
-card of the settings page itself (`/settings?setup=totp`), with or without a
+*Since the design's fifth pass the setup is drawn inline, on the settings'
+two-step page (`/settings/two-step?setup=totp`), with or without a
 script; the dialog, and this use of `?partial=1`, are gone. See* Settings
 and the admin area, fifth and sixth passes. *What follows is the earlier
 shape.*
@@ -1051,15 +1051,23 @@ when nothing claims it, which is the look wanted anyway. Nothing fixed
 spans the top of the window, and
 `TestBrowserNothingFixedSpansTheTopOfTheWindow` holds it there.
 
-**Settings is three cards — profile, sign-in, two-step — and every risky act
-asks first, in place.** Generating new recovery codes, rotating the secret
-and turning two-step off each open from a danger-outlined control into a
-danger box inside the card (`?confirm=codes|rotate|totp`), which commits in
-red or cancels. Setting up or rotating is drawn in the same card
-(`?setup=totp`), so the enrolment dialog is gone; the password is still asked
-for, for the reasons under *Authentication*. Fresh codes are shown once, with
-a download that is a `data:` link — no script — and a copy button that
-needs one and is hidden where no clipboard can be written.
+**Settings never has a password field.** Changing the address, changing the
+password and everything about two-step are pages of their own
+(`/settings/email`, `/settings/password`, `/settings/two-step`), each behind a
+row in the sign-in card. Safari opens its password manager over a page with a
+password field and scrolls to the field, so while the forms were in the card
+every visit about a name or a picture jumped. Whatever is added to Settings
+later and asks for a password goes on a page too.
+
+**Every risky act on the two-step page asks first, in place.** Generating new
+recovery codes, rotating the secret and turning two-step off each open from a
+danger-outlined control into a danger box inside the card
+(`?confirm=codes|rotate|totp`), which commits in red or cancels. Setting up or
+rotating is drawn in the same card (`?setup=totp`), so the enrolment dialog is
+gone; the password is still asked for, for the reasons under *Authentication*.
+Fresh codes are shown once, with a download that is a `data:` link — no
+script — and a copy button that needs one and is hidden where no clipboard can
+be written.
 
 **A toast says what just happened, and closing it is a link.** It floats in
 frosted glass over the foot of a wide window and, on a phone, under the bar:

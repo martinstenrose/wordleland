@@ -1,10 +1,9 @@
 {{define "title"}}{{.T.T "settings.title"}} — {{.T.T "app.name"}}{{end}}
 {{define "content"}}
 {{/* A reader's own account, as the design lays it out: the page head naming
-     whose it is, then three cards in one column — how you appear, how you
-     sign in, and the second step. Every form posts on its own and comes
-     back here, the outcome as a toast at the top and a rejection beside
-     the card it is about. */}}
+     whose it is, then how you appear and how you sign in. Changing what you
+     sign in with is a page for each, which comes back here with the outcome
+     as a toast. */}}
 <header class="page-head">
   <div class="page-head-id">
     <p class="page-eyebrow">{{if .Player}}{{.Player.Name}} · {{end}}{{.Email}} · {{.Role}}</p>
@@ -38,179 +37,37 @@
     {{end}}
   </section>
 
+  {{/* What is true now, and the way to change it. Nothing on this page asks
+       for a password: a browser's password manager opens over a page that
+       does, and scrolls it, whatever the reader came for. */}}
   <section class="card settings-card" id="sign-in">
     {{template "settings-card-head" (dict "Icon" "key" "Title" (.T.T "settings.signIn") "Sub" (.T.T "settings.signInSub"))}}
-    {{if .PendingEmail}}<p class="note">{{.T.T "settings.pendingEmail" .PendingEmail}}</p>{{end}}
-    {{/* The password as well as the address: the address is where a reset
-         goes, so a signed-in screen alone must not be able to move it. */}}
-    <form method="post" action="/settings/email" class="form settings-form">
-      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-      <div class="field-pair">
-        <label class="field">
-          <span class="field-label">{{.T.T "signin.email"}}</span>
-          <input type="email" name="email" value="{{.Form.Email}}" required autocomplete="email">
-        </label>
-        <label class="field">
-          <span class="field-label">{{.T.T "settings.currentPassword"}}</span>
-          <input type="password" name="password" required autocomplete="current-password">
-        </label>
-      </div>
-      <div class="actions with-hint">
-        <button class="btn secondary" type="submit">{{.T.T "settings.changeEmail"}}</button>
-        <span class="field-hint">{{.T.T "settings.emailHint"}}</span>
-      </div>
-    </form>
-    <hr class="settings-rule">
-    <form method="post" action="/settings/password" class="form settings-form">
-      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-      <div class="field-pair">
-        <label class="field">
-          <span class="field-label">{{.T.T "settings.currentPassword"}}</span>
-          <input type="password" name="current" required autocomplete="current-password">
-        </label>
-        <label class="field">
-          <span class="field-label">{{.T.T "reset.new"}}</span>
-          <input type="password" name="password" required autocomplete="new-password" placeholder="{{.T.T "reset.minimum"}}">
-        </label>
-      </div>
-      <div class="actions with-hint">
-        <button class="btn" type="submit">{{.T.T "settings.updatePassword"}}</button>
-        <span class="field-hint">{{.T.T "settings.passwordHint"}}</span>
-      </div>
-    </form>
-  </section>
-
-  <section class="card settings-card" id="two-step">
-    <div class="settings-card-head">
-      <span class="settings-card-icon{{if .HasTOTP}} filled{{end}}">{{if .HasTOTP}}{{symbol "verified_user" 20}}{{else}}{{symbol "shield" 20}}{{end}}</span>
-      <span class="settings-card-id">
-        <span class="settings-card-title">{{.T.T "settings.twoFactor"}}</span>
-        <span class="settings-card-sub">{{if .HasTOTP}}{{.T.T "settings.totp.onSub"}}{{else}}{{.T.T "settings.totp.offSub"}}{{end}}</span>
-      </span>
-      <span class="state-pill{{if .HasTOTP}} filled{{end}}">{{if .HasTOTP}}{{symbol "check_circle" 16}}{{.T.T "settings.totp.on"}}{{else}}{{symbol "do_not_disturb_on" 16}}{{.T.T "settings.totp.off"}}{{end}}</span>
-    </div>
-
-    {{if or .Setup .Enrolling}}
-      {{/* Setting up is two steps, and the card says which one this is. */}}
-      <ol class="setup-steps">
-        <li class="{{if .Setup}}on{{else}}done{{end}}"><span class="setup-dot">{{if .Setup}}1{{else}}{{symbol "check" 15}}{{end}}</span>{{.T.T "settings.totp.step.scan"}}</li>
-        <li class="{{if .Enrolling}}on{{end}}"><span class="setup-dot">2</span>{{.T.T "settings.totp.step.codes"}}</li>
-      </ol>
-    {{end}}
-
-    {{if .Setup}}{{with .Setup}}
-      <div class="setup-scan">
-        <img class="setup-qr" src="{{.QRCode}}" alt="{{$.T.T "enrol.qrAlt"}}" width="168" height="168">
-        <form method="post" action="/enroll-totp" class="form settings-form setup-form">
-          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-          <input type="hidden" name="from" value="settings">
-          <p class="setup-lead">{{$.T.T "settings.totp.scan"}}</p>
-          <p class="setup-secret"><span class="field-kicker">{{$.T.T "enrol.byHand"}}</span><code>{{.Secret}}</code></p>
-          {{if .Replacing}}<p class="field-hint warn">{{$.T.T "enrol.replace.codesGone"}}</p>{{end}}
-          {{with .Error}}<p class="note error" role="alert">{{.}}</p>{{end}}
-          <label class="field">
-            <span class="field-label">{{$.T.T "settings.totp.code"}}</span>
-            <input class="code-input" type="text" name="code" inputmode="numeric" autocomplete="one-time-code"
-                   pattern="[0-9 ]*" maxlength="7" placeholder="000 000" required autofocus>
-          </label>
-          <label class="field">
-            <span class="field-label">{{$.T.T "enrol.replace.password"}}</span>
-            <input type="password" name="password" autocomplete="current-password" required>
-          </label>
-          <div class="actions">
-            <button class="btn{{if .Replacing}} danger{{end}}" type="submit">{{$.T.T "settings.totp.confirm"}}</button>
-            <a class="btn secondary" href="/settings#two-step">{{$.T.T "admin.cancel"}}</a>
-          </div>
-        </form>
-      </div>
-    {{end}}{{else if .Codes}}
-      {{/* Shown once and never again: only fingerprints are kept, so there
-           is no route that can rebuild this list. */}}
-      <p class="setup-warn">{{symbol "warning" 19}}<span>{{.T.T "settings.recovery.once"}}</span></p>
-      <ol class="setup-codes">
-        {{range .Codes}}<li><code>{{.}}</code></li>{{end}}
-      </ol>
-      <div class="actions">
-        <a class="btn" href="/settings?notice={{if .Enrolling}}totp-on{{else}}codes{{end}}#two-step">{{.T.T "settings.recovery.saved.button"}}</a>
-        {{/* Copying needs a script; the button is in the markup hidden, and
-             app.js shows it only where a clipboard can be written. The file
-             needs none: the codes are the link. */}}
-        <button class="btn secondary" type="button" data-copy-text="{{.CodesText}}" data-copied-label="{{.T.T "action.copied"}}" hidden>{{symbol "content_copy" 17}}<span>{{.T.T "action.copy"}}</span></button>
-        <a class="btn secondary" href="{{.CodesFile}}" download="wordleland-recovery-codes.txt">{{symbol "download" 17}}<span>{{.T.T "action.download"}}</span></a>
-      </div>
-    {{else if .HasTOTP}}
-      {{/* Each of the three changes something that cannot be taken back —
-           codes somebody printed, the app on a phone, the second step
-           itself — so each asks first, in the card, before it acts. */}}
-      <ul class="setting-rows">
-        <li class="setting-row">
-          {{symbol "password" 20}}
-          <span class="setting-row-id">
-            <span class="setting-row-title">{{.T.T "settings.recovery.title"}}</span>
-            <span class="setting-row-sub{{if lt .RecoveryLeft 3}} warn{{end}}">{{.T.TN "settings.recovery.left" .RecoveryLeft}}</span>
-          </span>
-          <a class="btn secondary danger" href="/settings?confirm=codes#two-step">{{symbol "refresh" 18}}<span>{{.T.T "settings.recovery.generate"}}</span></a>
-        </li>
-        <li class="setting-row">
-          {{symbol "phonelink_setup" 20}}
-          <span class="setting-row-id">
-            <span class="setting-row-title">{{.T.T "settings.totp.app"}}</span>
-            <span class="setting-row-sub">{{if .TOTPRequired}}{{.T.T "settings.totp.required"}} {{end}}{{.T.T "settings.totp.rotateHint"}}</span>
-          </span>
-          <span class="setting-row-actions">
-            <a class="btn secondary danger" href="/settings?confirm=rotate#two-step">{{symbol "autorenew" 18}}<span>{{.T.T "settings.totp.replace"}}</span></a>
-            {{/* Not offered to an admin: the admin area is gated on it. The
-                 handler checks the same thing. */}}
-            {{if not .TOTPRequired}}
-              <a class="btn secondary danger" href="/settings?confirm=totp#two-step">{{symbol "do_not_disturb_on" 18}}<span>{{.T.T "settings.totp.disable"}}</span></a>
-            {{end}}
-          </span>
-        </li>
-      </ul>
-      {{if eq .Confirm "codes"}}
-        <form method="post" action="/settings/recovery-codes" class="danger-box column">
-          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-          <p class="danger-box-text">{{symbol "warning" 19}}<span><b>{{.T.T "settings.recovery.ask"}}</b> {{.T.T "settings.recovery.askBody"}}</span></p>
-          <label class="field">
-            <span class="field-label">{{.T.T "enrol.replace.password"}}</span>
-            <input type="password" name="password" autocomplete="current-password" required>
-          </label>
-          <span class="danger-box-actions">
-            <a class="btn secondary" href="/settings#two-step">{{.T.T "admin.cancel"}}</a>
-            <button class="btn danger" type="submit">{{.T.T "settings.recovery.askAction"}}</button>
-          </span>
-        </form>
-      {{else if eq .Confirm "rotate"}}
-        <div class="danger-box">
-          {{symbol "warning" 19}}
-          <p class="danger-box-text"><b>{{.T.T "settings.totp.rotateAsk"}}</b> {{.T.T "settings.totp.rotateAskBody"}}</p>
-          <span class="danger-box-actions">
-            <a class="btn secondary" href="/settings#two-step">{{.T.T "admin.cancel"}}</a>
-            <a class="btn danger" href="/settings?setup=totp#two-step">{{.T.T "settings.totp.rotateAction"}}</a>
-          </span>
-        </div>
-      {{else if and .ConfirmDisable (not .TOTPRequired)}}
-        {{/* Turning it off asks for the password as well: a session on a
-             borrowed screen has cleared both factors already. */}}
-        <form method="post" action="/settings/totp/disable" class="danger-box column">
-          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-          <p class="danger-box-text">{{symbol "warning" 19}}<span><b>{{.T.T "settings.totp.disable.title"}}</b> {{.T.T "settings.totp.disable.body"}}</span></p>
-          <label class="field">
-            <span class="field-label">{{.T.T "enrol.replace.password"}}</span>
-            <input type="password" name="password" autocomplete="current-password" required>
-          </label>
-          <span class="danger-box-actions">
-            <a class="btn secondary" href="/settings#two-step">{{.T.T "admin.cancel"}}</a>
-            <button type="submit" class="btn danger">{{.T.T "settings.totp.disable.confirm"}}</button>
-          </span>
-        </form>
-      {{end}}
-    {{else}}
-      <div class="actions with-hint">
-        <a class="btn" href="/settings?setup=totp#two-step">{{symbol "qr_code_scanner" 18}}<span>{{.T.T "settings.totp.setUp"}}</span></a>
-        <span class="field-hint">{{.T.T "settings.totp.apps"}}</span>
-      </div>
-    {{end}}
+    <ul class="setting-rows one-line">
+      <li class="setting-row">
+        {{symbol "mail" 20}}
+        <span class="setting-row-id">
+          <span class="setting-row-title">{{.T.T "settings.email"}}</span>
+          <span class="setting-row-sub">{{.Email}}{{if .PendingEmail}}. {{.T.T "settings.pendingEmail" .PendingEmail}}{{end}}</span>
+        </span>
+        <a class="btn secondary" href="/settings/email">{{.T.T "settings.change"}}</a>
+      </li>
+      <li class="setting-row">
+        {{symbol "password" 20}}
+        <span class="setting-row-id">
+          <span class="setting-row-title">{{.T.T "settings.password"}}</span>
+          <span class="setting-row-sub">{{.T.T "settings.passwordHint"}}</span>
+        </span>
+        <a class="btn secondary" href="/settings/password">{{.T.T "settings.change"}}</a>
+      </li>
+      <li class="setting-row">
+        {{if .HasTOTP}}{{symbol "verified_user" 20}}{{else}}{{symbol "shield" 20}}{{end}}
+        <span class="setting-row-id">
+          <span class="setting-row-title">{{.T.T "settings.twoFactor"}}</span>
+          <span class="setting-row-sub">{{if .HasTOTP}}{{.T.T "settings.totp.onSub"}}{{else}}{{.T.T "settings.totp.offSub"}}{{end}}</span>
+        </span>
+        <a class="btn secondary" href="/settings/two-step">{{if .HasTOTP}}{{.T.T "settings.totp.manage"}}{{else}}{{.T.T "settings.totp.setUpShort"}}{{end}}</a>
+      </li>
+    </ul>
   </section>
 </div>
 {{end}}
