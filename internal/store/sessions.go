@@ -74,13 +74,13 @@ func SessionUser(ctx context.Context, q Querier, id []byte) (Session, User, erro
 		SELECT s.id, s.user_id, s.created_at, s.expires_at, s.pending_totp,
 		       u.id, u.handle, u.email, u.email_verified_at, u.disabled_at,
 		       u.password_hash, u.is_admin, u.totp_secret_encrypted IS NOT NULL,
-		       u.locale
+		       u.pending_email, u.locale
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
 		WHERE s.id = ?`, id,
 	).Scan(&s.ID, &s.UserID, &s.CreatedAt, &s.ExpiresAt, &s.PendingTOTP,
 		&u.ID, &u.Handle, &u.Email, &u.EmailVerifiedAt, &u.DisabledAt,
-		&u.PasswordHash, &u.IsAdmin, &u.HasTOTP, &u.Locale)
+		&u.PasswordHash, &u.IsAdmin, &u.HasTOTP, &u.PendingEmail, &u.Locale)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return Session{}, User{}, ErrSessionNotFound
