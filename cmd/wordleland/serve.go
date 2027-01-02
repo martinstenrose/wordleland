@@ -42,7 +42,7 @@ const unansweredRetention = 30 * 24 * time.Hour
 
 // runJanitor periodically purges state that nothing else reaps on its own:
 // expired rate-limit buckets, expired sessions, spent or expired password
-// reset tokens, and — when PENDING_RETENTION is set — held results past
+// reset tokens, picture cuts nobody picked, and — when PENDING_RETENTION is set — held results past
 // their retention window.
 func runJanitor(ctx context.Context, db *sql.DB, limiter *auth.Limiter, retention time.Duration, logger *slog.Logger) {
 	ticker := time.NewTicker(janitorInterval)
@@ -65,6 +65,11 @@ func runJanitor(ctx context.Context, db *sql.DB, limiter *auth.Limiter, retentio
 				logger.Error("purge expired reset tokens", "error", err)
 			} else if n > 0 {
 				logger.Info("purged expired reset tokens", "count", n)
+			}
+			if n, err := store.DeleteExpiredPictureCuts(ctx, db); err != nil {
+				logger.Error("purge expired picture cuts", "error", err)
+			} else if n > 0 {
+				logger.Info("purged expired picture cuts", "count", n)
 			}
 			if n, err := store.DeleteExpiredPendingResults(ctx, db, retention); err != nil {
 				logger.Error("purge expired pending results", "error", err)

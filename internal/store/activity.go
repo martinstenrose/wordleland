@@ -39,6 +39,8 @@ const (
 	ActionRecoveryCodesIssued = "user.recovery_codes_issued"
 	ActionRecoveryCodeUsed    = "user.recovery_code_used"
 	ActionUserEmailChanged    = "user.email_changed"
+	ActionUserPictureChanged  = "user.picture_changed"
+	ActionUserPictureRemoved  = "user.picture_removed"
 
 	ActionPlayerCreated     = "player.created"
 	ActionPlayerUpdated     = "player.updated"
@@ -199,6 +201,8 @@ var activityKinds = map[string]string{
 	ActionRecoveryCodeUsed:    ActivityUsers,
 	ActionUserEmailPending:    ActivityUsers,
 	ActionUserEmailChanged:    ActivityUsers,
+	ActionUserPictureChanged:  ActivityUsers,
+	ActionUserPictureRemoved:  ActivityUsers,
 	ActionInvitationSent:      ActivityUsers,
 	ActionInvitationAccepted:  ActivityUsers,
 	ActionInvitationCancelled: ActivityUsers,

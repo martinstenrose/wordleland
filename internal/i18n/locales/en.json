@@ -604,6 +604,8 @@
   "activity.action.user.2fa_disabled": "Two-factor turned off",
   "activity.action.user.email_pending": "Address change requested",
   "activity.action.user.email_changed": "Address changed",
+  "activity.action.user.picture_changed": "Picture changed",
+  "activity.action.user.picture_removed": "Picture removed",
   "activity.action.user.recovery_codes_issued": "Recovery codes generated",
   "activity.action.user.recovery_code_used": "Signed in with a recovery code",
   "activity.action.invitation.sent": "Invitation sent",
