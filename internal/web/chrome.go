@@ -111,6 +111,10 @@ type chrome struct {
 	// account is linked to, or its address where it is linked to nobody.
 	DisplayName string
 
+	// PlayerID is the player this account is linked to, 0 where it is linked
+	// to nobody or nobody is signed in.
+	PlayerID int64
+
 	// User is nil when nobody is signed in, which is also how a read-only
 	// page suppresses the account menu.
 	User      *store.User
@@ -307,7 +311,7 @@ func (s *Server) newChrome(w http.ResponseWriter, r *http.Request, prefix, view 
 		// menu is headed by who you are, and an address is only that where
 		// there is nothing better. Not worth failing a page over either way.
 		if p, err := store.PlayerByUserID(r.Context(), s.db, user.ID); err == nil {
-			c.DisplayName = p.Name
+			c.DisplayName, c.PlayerID = p.Name, p.ID
 		} else if !errors.Is(err, store.ErrPlayerNotFound) {
 			s.logger.Error("find the player linked to the account", "error", err)
 		}

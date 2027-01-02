@@ -56,8 +56,22 @@ type todayResultRow struct {
 	Grid string
 }
 
+// wordleURL always serves the current day's puzzle, so it takes no number.
+const wordleURL = "https://www.nytimes.com/games/wordle/index.html"
+
+// playLink is the way from Today to the puzzle itself.
+type playLink struct {
+	Href string
+	// Waiting fills the link: this reader has today's puzzle left to play,
+	// or may have. Otherwise it is outlined — there, without asking.
+	Waiting bool
+}
+
 type todayPage struct {
 	chrome
+
+	// Play is nil once the reader's own result for today is in.
+	Play *playLink
 
 	Prefix    string
 	BoardPath string
@@ -202,6 +216,7 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request, prefix, boa
 	if page.Expected > 0 {
 		page.FiledPercent = percent(page.FiledCount, page.Expected)
 	}
+	page.Play = playLinkFor(today, ch.PlayerID)
 	page.Results = todayResults(ch.T, today, board, prefix)
 	page.PuzzleHref = puzzlePath(prefix, today.PuzzleNo)
 	for _, res := range results {
@@ -290,6 +305,25 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request, prefix, boa
 	page.Live = s.liveViewFor(r, prefix)
 
 	s.render(w, r, http.StatusOK, "today.html", page)
+}
+
+// playLinkFor is the link to today's puzzle for one reader, nil when they
+// have already filed it. playerID is 0 for a reader with no player.
+//
+// It asks who has filed rather than who is missing: a player back from a
+// long absence is not expected today, and still has it to play.
+//
+// Most readers come by the share link, and the page cannot tell which of the
+// group they are. The group stands in for them: somebody is still to play
+// until everybody expected is in.
+func playLinkFor(today stats.Today, playerID int64) *playLink {
+	for _, e := range today.Filed {
+		if e.ID == playerID {
+			return nil
+		}
+	}
+	groupWaiting := len(today.Missing) > 0 || len(today.Filed) == 0
+	return &playLink{Href: wordleURL, Waiting: playerID != 0 || groupWaiting}
 }
 
 // calloutFor turns a computed observation into a localised line.

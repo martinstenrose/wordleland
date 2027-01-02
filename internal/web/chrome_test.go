@@ -788,7 +788,7 @@ func TestAFailureIsDrawnAsOneAndSitsOnTheGutter(t *testing.T) {
 	}
 }
 
-// The one link on the site that leaves it.
+// The source link leaves the site, and says so.
 //
 // It opens a tab of its own, which is a thing a reader has to be told rather
 // than discover: the arrow leaving its box says it to anyone looking, and the
@@ -796,7 +796,7 @@ func TestAFailureIsDrawnAsOneAndSitsOnTheGutter(t *testing.T) {
 // noreferrer as well as noopener, for the reason nothing on these pages is
 // fetched from a third party — where somebody was reading is not GitHub's to
 // know.
-func TestTheOneExternalLinkSaysThatItLeaves(t *testing.T) {
+func TestTheSourceLinkSaysThatItLeaves(t *testing.T) {
 	t.Parallel()
 
 	srv := testServer(t)
@@ -829,11 +829,12 @@ func TestTheOneExternalLinkSaysThatItLeaves(t *testing.T) {
 		}
 	}
 
-	// And it is the only link that does: every other one on an application
-	// page stays here, which is what makes the mark mean something. The count
-	// is two rather than one because the About panel holding it is rendered
-	// twice — once in the rail, once in the drawer — and defined once.
-	body := fetchAs(t, srv, "/share/"+slug+"/", nil).Body.String()
+	// And it is the only link that does, beside Today's to the puzzle (see
+	// TestTodayLinksToThePuzzleUntilYouHavePlayed): every other one stays
+	// here, which is what makes the mark mean something. The count is two
+	// rather than one because the About panel holding it is rendered twice —
+	// once in the rail, once in the drawer — and defined once.
+	body := fetchAs(t, srv, "/share/"+slug+"/leaderboard", nil).Body.String()
 	tabs := strings.Count(body, `target="_blank"`)
 	if source := strings.Count(body, `href="https://github.com/`); tabs != source {
 		t.Errorf("%d links open a new tab against %d source links; something else leaves the site", tabs, source)
